@@ -1,5 +1,4 @@
 import { Router } from 'express'
-import { USERS_MESSAGES } from '~/constants/messages'
 import { loginController, logoutController, registerController } from '~/controllers/users.controller'
 import {
   accessTokenValidator,

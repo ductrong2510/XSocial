@@ -1,4 +1,5 @@
-import jwt, { JwtPayload, SignOptions } from 'jsonwebtoken'
+import jwt, { SignOptions } from 'jsonwebtoken'
+import { TokenPayload } from '~/models/requests/Users.requests'
 
 export const signToken = ({
   payload,
@@ -22,12 +23,12 @@ export const signToken = ({
 }
 
 export const verifyToken = ({ token }: { token: string }) => {
-  return new Promise<JwtPayload>((resolve, reject) => {
+  return new Promise<TokenPayload>((resolve, reject) => {
     jwt.verify(token, process.env.JWT_SECRET as string, (error, decoded) => {
       if (error) {
         throw reject(error)
       }
-      resolve(decoded as JwtPayload)
+      resolve(decoded as TokenPayload)
     })
   })
 }
