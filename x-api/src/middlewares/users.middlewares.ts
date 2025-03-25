@@ -1,8 +1,12 @@
 import { checkSchema } from 'express-validator'
+import { JsonWebTokenError } from 'jsonwebtoken'
+import HTTP_STATUS from '~/constants/httpStatus'
 import { USERS_MESSAGES } from '~/constants/messages'
+import { ErrorWithStatus } from '~/models/Errors'
 import databaseService from '~/services/database.services'
 import usersService from '~/services/users.services'
 import { hashPassword } from '~/utils/crypto'
+import { verifyToken } from '~/utils/jwt'
 import { validate } from '~/utils/validate'
 
 export const registerValidator = validate(
@@ -19,6 +23,7 @@ export const registerValidator = validate(
       isEmail: {
         errorMessage: USERS_MESSAGES.EMAIL_IS_INVALID
       },
+      trim: true,
       custom: {
         options: async (value) => {
           const result = await usersService.checkExistEmail(value)
@@ -86,6 +91,7 @@ export const loginValidator = validate(
       isEmail: {
         errorMessage: USERS_MESSAGES.EMAIL_IS_INVALID
       },
+      trim: true,
       custom: {
         options: async (value, { req }) => {
           const user = await databaseService.users.findOne({
@@ -93,10 +99,71 @@ export const loginValidator = validate(
             password: hashPassword(req.body.password)
           })
           if (user === null) {
-            throw new Error(USERS_MESSAGES.USER_NOT_FOUND)
+            throw new Error(USERS_MESSAGES.EMAIL_OR_PASSWORD_IS_INCORRECT)
           }
           req.user = user
           return true
+        }
+      }
+    }
+  })
+)
+
+export const accessTokenValidator = validate(
+  checkSchema({
+    Authorization: {
+      custom: {
+        options: async (value: string, { req }) => {
+          const [prefix, access_token] = value.split(' ')
+          if (prefix !== 'Bearer' || !access_token) {
+            throw new ErrorWithStatus({
+              message: USERS_MESSAGES.ACCESS_TOKEN_IS_REQUIRED,
+              status: HTTP_STATUS.UNAUTHORIZED
+            })
+          }
+          try {
+            const decoded_authorization = await verifyToken({ token: access_token })
+            req.decoded_authorization = decoded_authorization
+            return true
+          } catch (error) {
+            throw new ErrorWithStatus({
+              message: (error as JsonWebTokenError).message,
+              status: HTTP_STATUS.UNAUTHORIZED
+            })
+          }
+        }
+      }
+    }
+  })
+)
+
+export const refreshTokenValidator = validate(
+  checkSchema({
+    refresh_token: {
+      custom: {
+        options: async (value: string, { req }) => {
+          try {
+            const [decoded_refresh_token, refresh_token] = await Promise.all([
+              verifyToken({ token: value }),
+              databaseService.refresh_tokens.findOne({ token: value })
+            ])
+            if (refresh_token === null) {
+              throw new ErrorWithStatus({
+                message: USERS_MESSAGES.USED_REFRESH_TOKEN_OR_NOT_EXIST,
+                status: HTTP_STATUS.UNAUTHORIZED
+              })
+            }
+            req.decoded_refresh_token = decoded_refresh_token
+            return true
+          } catch (error) {
+            if (error instanceof JsonWebTokenError) {
+              throw new ErrorWithStatus({
+                message: error.message,
+                status: HTTP_STATUS.UNAUTHORIZED
+              })
+            }
+            throw error
+          }
         }
       }
     }

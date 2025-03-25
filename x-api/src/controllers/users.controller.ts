@@ -26,3 +26,9 @@ export const loginController = async (req: Request, res: Response, next: NextFun
     result
   })
 }
+
+export const logoutController = async (req: Request, res: Response, next: NextFunction) => {
+  const refresh_token = req.body.refresh_token
+  const result = await usersService.logout(refresh_token)
+  res.status(200).json(result)
+}

@@ -1,6 +1,7 @@
 import { Collection, Db, MongoClient, ServerApiVersion } from 'mongodb'
 import User from '~/models/schemas/User.shema'
 import { config } from 'dotenv'
+import { RefreshToken } from '~/models/schemas/RefreshTokens.schema'
 
 config()
 
@@ -26,6 +27,10 @@ class DatabaseService {
 
   get users(): Collection<User> {
     return this.db.collection(process.env.DB_USERS_COLLECTION as string)
+  }
+
+  get refresh_tokens(): Collection<RefreshToken> {
+    return this.db.collection(process.env.DB_REFRESH_TOKENS_COLLECTION as string)
   }
 }
 

@@ -4,6 +4,9 @@ import { signToken } from '~/utils/jwt'
 import { hashPassword } from '~/utils/crypto'
 import { TokenType } from '~/constants/enums'
 import { RegisterReqBody } from '~/models/requests/Users.requests'
+import { USERS_MESSAGES } from '~/constants/messages'
+import { RefreshToken } from '~/models/schemas/RefreshTokens.schema'
+import { ObjectId } from 'mongodb'
 
 class UsersService {
   private async signAccessToken(user_id: string) {
@@ -54,6 +57,12 @@ class UsersService {
     )
     const user_id = result.insertedId.toString()
     const { access_token, refresh_token } = await this.singAccessAndRefreshToken(user_id)
+    await databaseService.refresh_tokens.insertOne(
+      new RefreshToken({
+        token: refresh_token,
+        user_id: new ObjectId(user_id)
+      })
+    )
     return {
       access_token,
       refresh_token
@@ -61,9 +70,21 @@ class UsersService {
   }
   async login(user_id: string) {
     const { access_token, refresh_token } = await this.singAccessAndRefreshToken(user_id)
+    await databaseService.refresh_tokens.insertOne(
+      new RefreshToken({
+        token: refresh_token,
+        user_id: new ObjectId(user_id)
+      })
+    )
     return {
       access_token,
       refresh_token
+    }
+  }
+  async logout(refresh_token: string) {
+    await databaseService.refresh_tokens.deleteOne({ token: refresh_token })
+    return {
+      message: USERS_MESSAGES.LOGOUT_SUCCESS
     }
   }
 }
