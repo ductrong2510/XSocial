@@ -88,13 +88,14 @@ export const loginValidator = validate(
       },
       custom: {
         options: async (value, { req }) => {
-          const result = await databaseService.users.findOne({
+          const user = await databaseService.users.findOne({
             email: value,
             password: hashPassword(req.body.password)
           })
-          if (result === null) {
+          if (user === null) {
             throw new Error(USERS_MESSAGES.USER_NOT_FOUND)
           }
+          req.user = user
           return true
         }
       }

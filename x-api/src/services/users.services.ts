@@ -59,6 +59,13 @@ class UsersService {
       refresh_token
     }
   }
+  async login(user_id: string) {
+    const { access_token, refresh_token } = await this.singAccessAndRefreshToken(user_id)
+    return {
+      access_token,
+      refresh_token
+    }
+  }
 }
 
 const usersService = new UsersService()

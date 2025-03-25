@@ -1,5 +1,8 @@
 import { Request, Response, NextFunction } from 'express'
+import { ObjectId } from 'mongodb'
+import { USERS_MESSAGES } from '~/constants/messages'
 import { RegisterReqBody } from '~/models/requests/Users.requests'
+import User from '~/models/schemas/User.shema'
 import usersService from '~/services/users.services'
 
 export const registerController = async (
@@ -9,7 +12,17 @@ export const registerController = async (
 ) => {
   const result = await usersService.register(req.body)
   res.status(200).json({
-    message: 'Register success',
+    message: USERS_MESSAGES.REGISTER_SUCCESS,
+    result
+  })
+}
+
+export const loginController = async (req: Request, res: Response, next: NextFunction) => {
+  const user = req.user as User
+  const user_id = user._id as ObjectId
+  const result = await usersService.login(user_id.toString())
+  res.status(200).json({
+    message: USERS_MESSAGES.LOGIN_SUCCESS,
     result
   })
 }
