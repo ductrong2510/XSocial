@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from 'express'
 import { ObjectId } from 'mongodb'
 import { USERS_MESSAGES } from '~/constants/messages'
-import { RegisterReqBody } from '~/models/requests/Users.requests'
+import { RegisterReqBody, TokenPayload } from '~/models/requests/Users.requests'
 import User from '~/models/schemas/User.shema'
+import databaseService from '~/services/database.services'
 import usersService from '~/services/users.services'
 
 export const registerController = async (
@@ -31,4 +32,13 @@ export const logoutController = async (req: Request, res: Response, next: NextFu
   const refresh_token = req.body.refresh_token
   const result = await usersService.logout(refresh_token)
   res.status(200).json(result)
+}
+
+export const verifyEmailController = async (req: Request, res: Response, next: NextFunction) => {
+  const user_id = (req.decoded_email_verify_token as TokenPayload).user_id
+  const result = await usersService.verifyEmail(user_id)
+  res.json({
+    message: USERS_MESSAGES.EMAIL_VERIFY_SUCCESS,
+    result
+  })
 }

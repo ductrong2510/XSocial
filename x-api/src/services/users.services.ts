@@ -2,11 +2,12 @@ import User from '~/models/schemas/User.shema'
 import databaseService from './database.services'
 import { signToken } from '~/utils/jwt'
 import { hashPassword } from '~/utils/crypto'
-import { TokenType } from '~/constants/enums'
+import { TokenType, UserVerifyStatus } from '~/constants/enums'
 import { RegisterReqBody } from '~/models/requests/Users.requests'
 import { USERS_MESSAGES } from '~/constants/messages'
 import { RefreshToken } from '~/models/schemas/RefreshTokens.schema'
 import { ObjectId } from 'mongodb'
+import ms from 'ms'
 
 class UsersService {
   private async signAccessToken(user_id: string) {
@@ -16,7 +17,7 @@ class UsersService {
         tokenType: TokenType.AccessToken
       },
       options: {
-        expiresIn: '15m'
+        expiresIn: process.env.ACCESS_TOKEN_EXPIRES_IN as ms.StringValue
       }
     })
   }
@@ -27,11 +28,11 @@ class UsersService {
         tokenType: TokenType.RefreshToken
       },
       options: {
-        expiresIn: '100d'
+        expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN as ms.StringValue
       }
     })
   }
-  private async singAccessAndRefreshToken(user_id: string) {
+  private async signAccessAndRefreshToken(user_id: string) {
     const [access_token, refresh_token] = await Promise.all([
       this.signAccessToken(user_id),
       this.signRefreshToken(user_id)
@@ -40,6 +41,25 @@ class UsersService {
       access_token,
       refresh_token
     }
+  }
+  async signEmailVerifyToken(user_id: string) {
+    const email_verify_token = await signToken({
+      payload: {
+        user_id,
+        tokenType: TokenType.EmailVerifyToken
+      },
+      options: {
+        expiresIn: process.env.EMAIL_VERIFY_TOKEN_EXPIRES_IN as ms.StringValue
+      }
+    })
+    await databaseService.users.updateOne(
+      { _id: new ObjectId(user_id) },
+      {
+        $set: {
+          email_verify_token
+        }
+      }
+    )
   }
 
   async checkExistEmail(email: string) {
@@ -56,7 +76,8 @@ class UsersService {
       })
     )
     const user_id = result.insertedId.toString()
-    const { access_token, refresh_token } = await this.singAccessAndRefreshToken(user_id)
+    const [token] = await Promise.all([this.signAccessAndRefreshToken(user_id), this.signEmailVerifyToken(user_id)])
+    const { access_token, refresh_token } = token
     await databaseService.refresh_tokens.insertOne(
       new RefreshToken({
         token: refresh_token,
@@ -69,7 +90,7 @@ class UsersService {
     }
   }
   async login(user_id: string) {
-    const { access_token, refresh_token } = await this.singAccessAndRefreshToken(user_id)
+    const { access_token, refresh_token } = await this.signAccessAndRefreshToken(user_id)
     await databaseService.refresh_tokens.insertOne(
       new RefreshToken({
         token: refresh_token,
@@ -85,6 +106,25 @@ class UsersService {
     await databaseService.refresh_tokens.deleteOne({ token: refresh_token })
     return {
       message: USERS_MESSAGES.LOGOUT_SUCCESS
+    }
+  }
+  async verifyEmail(user_id: string) {
+    await databaseService.users.updateOne(
+      { _id: new ObjectId(user_id) },
+      {
+        $set: {
+          email_verify_token: '',
+          verify: UserVerifyStatus.Verified
+        },
+        $currentDate: {
+          updated_at: true
+        }
+      }
+    )
+    const { access_token, refresh_token } = await this.signAccessAndRefreshToken(user_id)
+    return {
+      access_token,
+      refresh_token
     }
   }
 }

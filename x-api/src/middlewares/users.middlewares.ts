@@ -170,3 +170,24 @@ export const refreshTokenValidator = validate(
     }
   })
 )
+
+export const emailVerifyTokenValidator = validate(
+  checkSchema({
+    email_verify_token: {
+      custom: {
+        options: async (value: string, { req }) => {
+          try {
+            const decoded_email_verify_token = await verifyToken({ token: value })
+            ;(req as Request).decoded_email_verify_token = decoded_email_verify_token
+            return true
+          } catch (error) {
+            throw new ErrorWithStatus({
+              message: (error as JsonWebTokenError).message,
+              status: HTTP_STATUS.UNAUTHORIZED
+            })
+          }
+        }
+      }
+    }
+  })
+)
