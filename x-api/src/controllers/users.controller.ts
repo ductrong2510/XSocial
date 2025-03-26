@@ -57,3 +57,24 @@ export const verifyEmailController = async (req: Request, res: Response, next: N
     result
   })
 }
+
+export const resendVerifyEmailController = async (req: Request, res: Response, next: NextFunction) => {
+  const user_id = (req.decoded_authorization as TokenPayload).user_id
+  const user = await databaseService.users.findOne({ _id: new ObjectId(user_id) })
+  if (user === null) {
+    res.status(HTTP_STATUS.NOT_FOUND).json({
+      message: USERS_MESSAGES.USER_NOT_FOUND
+    })
+    return
+  }
+  if (user.verify !== UserVerifyStatus.Unverified) {
+    res.json({
+      message: USERS_MESSAGES.EMAIL_ALREADY_VERIFIED_BEFORE
+    })
+    return
+  }
+  await usersService.signEmailVerifyToken(user_id)
+  res.json({
+    message: USERS_MESSAGES.RESEND_VERIFY_EMAIL_SUCCESS
+  })
+}

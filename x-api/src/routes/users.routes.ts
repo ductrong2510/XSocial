@@ -3,6 +3,7 @@ import {
   loginController,
   logoutController,
   registerController,
+  resendVerifyEmailController,
   verifyEmailController
 } from '~/controllers/users.controller'
 import {
@@ -28,5 +29,7 @@ usersRouter.post(
   emailVerifyTokenValidator,
   wrapRequestHandler(verifyEmailController)
 )
+
+usersRouter.post('/resend-verify-email', accessTokenValidator, wrapRequestHandler(resendVerifyEmailController))
 
 export default usersRouter
