@@ -115,7 +115,7 @@ export const accessTokenValidator = validate(
     Authorization: {
       custom: {
         options: async (value: string, { req }) => {
-          const [prefix, access_token] = value.split(' ')
+          const [prefix, access_token] = (value || '').split(' ')
           if (prefix !== 'Bearer' || !access_token) {
             throw new ErrorWithStatus({
               message: USERS_MESSAGES.ACCESS_TOKEN_IS_REQUIRED,
@@ -144,6 +144,12 @@ export const refreshTokenValidator = validate(
       custom: {
         options: async (value: string, { req }) => {
           try {
+            if (!value) {
+              throw new ErrorWithStatus({
+                message: USERS_MESSAGES.REFRESH_TOKEN_IS_REQUIRED,
+                status: HTTP_STATUS.UNAUTHORIZED
+              })
+            }
             const [decoded_refresh_token, refresh_token] = await Promise.all([
               verifyToken({ token: value }),
               databaseService.refresh_tokens.findOne({ token: value })
@@ -177,14 +183,23 @@ export const emailVerifyTokenValidator = validate(
       custom: {
         options: async (value: string, { req }) => {
           try {
+            if (!value) {
+              throw new ErrorWithStatus({
+                message: USERS_MESSAGES.EMAIL_VERIFY_TOKEN_IS_REQUIRED,
+                status: HTTP_STATUS.UNAUTHORIZED
+              })
+            }
             const decoded_email_verify_token = await verifyToken({ token: value })
             ;(req as Request).decoded_email_verify_token = decoded_email_verify_token
             return true
           } catch (error) {
-            throw new ErrorWithStatus({
-              message: (error as JsonWebTokenError).message,
-              status: HTTP_STATUS.UNAUTHORIZED
-            })
+            if (error instanceof JsonWebTokenError) {
+              throw new ErrorWithStatus({
+                message: error.message,
+                status: HTTP_STATUS.UNAUTHORIZED
+              })
+            }
+            throw error
           }
         }
       }

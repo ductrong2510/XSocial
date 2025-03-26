@@ -1,5 +1,7 @@
 import { Request, Response, NextFunction } from 'express'
 import { ObjectId } from 'mongodb'
+import { UserVerifyStatus } from '~/constants/enums'
+import HTTP_STATUS from '~/constants/httpStatus'
 import { USERS_MESSAGES } from '~/constants/messages'
 import { RegisterReqBody, TokenPayload } from '~/models/requests/Users.requests'
 import User from '~/models/schemas/User.shema'
@@ -36,6 +38,19 @@ export const logoutController = async (req: Request, res: Response, next: NextFu
 
 export const verifyEmailController = async (req: Request, res: Response, next: NextFunction) => {
   const user_id = (req.decoded_email_verify_token as TokenPayload).user_id
+  const user = await databaseService.users.findOne({ _id: new ObjectId(user_id) })
+  if (user === null) {
+    res.status(HTTP_STATUS.NOT_FOUND).json({
+      message: USERS_MESSAGES.USER_NOT_FOUND
+    })
+    return
+  }
+  if (user.email_verify_token === '') {
+    res.json({
+      message: USERS_MESSAGES.EMAIL_ALREADY_VERIFIED_BEFORE
+    })
+    return
+  }
   const result = await usersService.verifyEmail(user_id)
   res.json({
     message: USERS_MESSAGES.EMAIL_VERIFY_SUCCESS,
