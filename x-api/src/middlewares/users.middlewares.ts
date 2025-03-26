@@ -1,4 +1,4 @@
-import { checkSchema } from 'express-validator'
+import { checkSchema, ParamSchema } from 'express-validator'
 import { JsonWebTokenError } from 'jsonwebtoken'
 import { Request } from 'express'
 import HTTP_STATUS from '~/constants/httpStatus'
@@ -9,6 +9,69 @@ import usersService from '~/services/users.services'
 import { hashPassword } from '~/utils/crypto'
 import { verifyToken } from '~/utils/jwt'
 import { validate } from '~/utils/validate'
+import { ObjectId } from 'mongodb'
+
+const passwordSchema: ParamSchema = {
+  notEmpty: {
+    errorMessage: USERS_MESSAGES.PASSWORD_IS_REQUIRED
+  },
+  isLength: {
+    options: {
+      min: 6,
+      max: 50
+    },
+    errorMessage: USERS_MESSAGES.PASSWORD_LENGTH_MUST_BE_FROM_6_TO_50
+  },
+  isStrongPassword: {
+    options: {
+      minLowercase: 1,
+      minNumbers: 1,
+      minSymbols: 1,
+      minUppercase: 1
+    },
+    errorMessage: USERS_MESSAGES.PASSWORD_MUST_BE_STRONG
+  }
+}
+const confirmPasswordSchema: ParamSchema = {
+  notEmpty: {
+    errorMessage: USERS_MESSAGES.CONFIRM_PASSWORD_IS_REQUIRED
+  },
+  custom: {
+    options: (value, { req }) => {
+      if (value !== req.body.password) {
+        throw new Error('Confirm password does not match password')
+      }
+      return true
+    }
+  }
+}
+const forgortPasswordSchema: ParamSchema = {
+  trim: true,
+  custom: {
+    options: async (value, { req }) => {
+      if (!value) {
+        throw new ErrorWithStatus({
+          message: USERS_MESSAGES.FORGOT_PASSWORD_TOKEN_IS_REQUIRED,
+          status: HTTP_STATUS.UNAUTHORIZED
+        })
+      }
+      const decoded_forgot_password_token = await verifyToken({
+        token: value,
+        secretOrPublicKey: process.env.JWT_FORGOT_PASSWORD_TOKEN_SECRET as string
+      })
+      const { user_id } = decoded_forgot_password_token
+      const user = databaseService.users.findOne({ _id: new ObjectId(user_id) })
+      if (!user) {
+        throw new ErrorWithStatus({
+          message: USERS_MESSAGES.INVALID_FORGOT_PASSWORD_TOKEN,
+          status: HTTP_STATUS.UNAUTHORIZED
+        })
+      }
+      req.decoded_forgot_password_token = decoded_forgot_password_token
+      return true
+    }
+  }
+}
 
 export const registerValidator = validate(
   checkSchema({
@@ -35,40 +98,8 @@ export const registerValidator = validate(
         }
       }
     },
-    password: {
-      notEmpty: {
-        errorMessage: USERS_MESSAGES.PASSWORD_IS_REQUIRED
-      },
-      isLength: {
-        options: {
-          min: 6,
-          max: 50
-        },
-        errorMessage: USERS_MESSAGES.PASSWORD_LENGTH_MUST_BE_FROM_6_TO_50
-      },
-      isStrongPassword: {
-        options: {
-          minLowercase: 1,
-          minNumbers: 1,
-          minSymbols: 1,
-          minUppercase: 1
-        },
-        errorMessage: USERS_MESSAGES.PASSWORD_MUST_BE_STRONG
-      }
-    },
-    confirm_password: {
-      notEmpty: {
-        errorMessage: USERS_MESSAGES.CONFIRM_PASSWORD_IS_REQUIRED
-      },
-      custom: {
-        options: (value, { req }) => {
-          if (value !== req.body.password) {
-            throw new Error('Confirm password does not match password')
-          }
-          return true
-        }
-      }
-    },
+    password: passwordSchema,
+    confirm_password: confirmPasswordSchema,
     date_of_birth: {
       notEmpty: true,
       isISO8601: {
@@ -123,7 +154,10 @@ export const accessTokenValidator = validate(
             })
           }
           try {
-            const decoded_authorization = await verifyToken({ token: access_token })
+            const decoded_authorization = await verifyToken({
+              token: access_token,
+              secretOrPublicKey: process.env.JWT_ACCESS_TOKEN_SECRET as string
+            })
             ;(req as Request).decoded_authorization = decoded_authorization
             return true
           } catch (error) {
@@ -151,7 +185,7 @@ export const refreshTokenValidator = validate(
               })
             }
             const [decoded_refresh_token, refresh_token] = await Promise.all([
-              verifyToken({ token: value }),
+              verifyToken({ token: value, secretOrPublicKey: process.env.JWT_REFRESH_TOKEN_SECRET as string }),
               databaseService.refresh_tokens.findOne({ token: value })
             ])
             if (refresh_token === null) {
@@ -189,7 +223,10 @@ export const emailVerifyTokenValidator = validate(
                 status: HTTP_STATUS.UNAUTHORIZED
               })
             }
-            const decoded_email_verify_token = await verifyToken({ token: value })
+            const decoded_email_verify_token = await verifyToken({
+              token: value,
+              secretOrPublicKey: process.env.JWT_EMAIL_VERIFY_TOKEN_SECRET as string
+            })
             ;(req as Request).decoded_email_verify_token = decoded_email_verify_token
             return true
           } catch (error) {
@@ -204,5 +241,40 @@ export const emailVerifyTokenValidator = validate(
         }
       }
     }
+  })
+)
+
+export const forgotPasswordValidator = validate(
+  checkSchema({
+    email: {
+      notEmpty: {
+        errorMessage: USERS_MESSAGES.EMAIL_IS_REQUIRED
+      },
+      trim: true,
+      custom: {
+        options: async (value, { req }) => {
+          const user = await databaseService.users.findOne({ email: value })
+          if (!user) {
+            throw new Error(USERS_MESSAGES.USER_NOT_FOUND)
+          }
+          req.user = user
+          return true
+        }
+      }
+    }
+  })
+)
+
+export const verifyForgotPasswordValidator = validate(
+  checkSchema({
+    forgot_password_token: forgortPasswordSchema
+  })
+)
+
+export const resetPasswordValidator = validate(
+  checkSchema({
+    password: passwordSchema,
+    confirm_password: confirmPasswordSchema,
+    forgot_password_token: forgortPasswordSchema
   })
 )

@@ -1,17 +1,23 @@
 import { Router } from 'express'
 import {
+  forgotPasswordController,
   loginController,
   logoutController,
   registerController,
   resendVerifyEmailController,
-  verifyEmailController
+  resetPasswordController,
+  verifyEmailController,
+  verifyForgotPasswordController
 } from '~/controllers/users.controller'
 import {
   accessTokenValidator,
   emailVerifyTokenValidator,
+  forgotPasswordValidator,
   loginValidator,
   refreshTokenValidator,
-  registerValidator
+  registerValidator,
+  resetPasswordValidator,
+  verifyForgotPasswordValidator
 } from '~/middlewares/users.middlewares'
 import { wrapRequestHandler } from '~/utils/handlers'
 
@@ -31,5 +37,11 @@ usersRouter.post(
 )
 
 usersRouter.post('/resend-verify-email', accessTokenValidator, wrapRequestHandler(resendVerifyEmailController))
+
+usersRouter.post('/forgot-password', forgotPasswordValidator, forgotPasswordController)
+
+usersRouter.post('/verify-forgot-password', verifyForgotPasswordValidator, verifyForgotPasswordController)
+
+usersRouter.post('/reset-password', resetPasswordValidator, resetPasswordController)
 
 export default usersRouter

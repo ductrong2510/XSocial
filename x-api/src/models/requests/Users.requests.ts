@@ -9,6 +9,12 @@ export interface RegisterReqBody {
   date_of_birth: string
 }
 
+export interface ResetPasswordReqBody {
+  password: string
+  confirm_password: string
+  forgot_password_token: string
+}
+
 export interface TokenPayload extends JwtPayload {
   user_id: string
   tokenType: TokenType

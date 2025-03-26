@@ -16,6 +16,7 @@ class UsersService {
         user_id,
         tokenType: TokenType.AccessToken
       },
+      privateKey: process.env.JWT_ACCESS_TOKEN_SECRET as string,
       options: {
         expiresIn: process.env.ACCESS_TOKEN_EXPIRES_IN as ms.StringValue
       }
@@ -27,6 +28,7 @@ class UsersService {
         user_id,
         tokenType: TokenType.RefreshToken
       },
+      privateKey: process.env.JWT_REFRESH_TOKEN_SECRET as string,
       options: {
         expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN as ms.StringValue
       }
@@ -48,6 +50,7 @@ class UsersService {
         user_id,
         tokenType: TokenType.EmailVerifyToken
       },
+      privateKey: process.env.JWT_EMAIL_VERIFY_TOKEN_SECRET as string,
       options: {
         expiresIn: process.env.EMAIL_VERIFY_TOKEN_EXPIRES_IN as ms.StringValue
       }
@@ -60,6 +63,18 @@ class UsersService {
         }
       }
     )
+  }
+  async signForgotPasswordToken(user_id: string) {
+    return signToken({
+      payload: {
+        user_id,
+        tokenType: TokenType.ForgotPasswordToken
+      },
+      privateKey: process.env.JWT_FORGOT_PASSWORD_TOKEN_SECRET as string,
+      options: {
+        expiresIn: process.env.FORGOT_PASSWORD_TOKEN_EXPIRES_IN as ms.StringValue
+      }
+    })
   }
 
   async checkExistEmail(email: string) {
@@ -125,6 +140,40 @@ class UsersService {
     return {
       access_token,
       refresh_token
+    }
+  }
+  async forgortPassword(user_id: string) {
+    const forgot_password_token = await this.signForgotPasswordToken(user_id)
+    await databaseService.users.updateOne(
+      { _id: new ObjectId(user_id) },
+      {
+        $set: {
+          forgot_password_token
+        },
+        $currentDate: {
+          updated_at: true
+        }
+      }
+    )
+    return {
+      message: USERS_MESSAGES.CHECK_EMAIL_TO_RESET_PASSWORD
+    }
+  }
+  async resetPassword(user_id: string, password: string) {
+    await databaseService.users.updateOne(
+      { _id: new ObjectId(user_id) },
+      {
+        $set: {
+          forgot_password_token: '',
+          password: hashPassword(password)
+        },
+        $currentDate: {
+          updated_at: true
+        }
+      }
+    )
+    return {
+      message: USERS_MESSAGES.RESET_PASSWORD_SUCCESS
     }
   }
 }

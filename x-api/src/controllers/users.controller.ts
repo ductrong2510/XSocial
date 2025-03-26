@@ -1,15 +1,16 @@
 import { Request, Response, NextFunction } from 'express'
+import { ParamsDictionary } from 'express-serve-static-core'
 import { ObjectId } from 'mongodb'
 import { UserVerifyStatus } from '~/constants/enums'
 import HTTP_STATUS from '~/constants/httpStatus'
 import { USERS_MESSAGES } from '~/constants/messages'
-import { RegisterReqBody, TokenPayload } from '~/models/requests/Users.requests'
+import { RegisterReqBody, ResetPasswordReqBody, TokenPayload } from '~/models/requests/Users.requests'
 import User from '~/models/schemas/User.shema'
 import databaseService from '~/services/database.services'
 import usersService from '~/services/users.services'
 
 export const registerController = async (
-  req: Request<any, any, RegisterReqBody>,
+  req: Request<ParamsDictionary, any, RegisterReqBody>,
   res: Response,
   next: NextFunction
 ) => {
@@ -77,4 +78,28 @@ export const resendVerifyEmailController = async (req: Request, res: Response, n
   res.json({
     message: USERS_MESSAGES.RESEND_VERIFY_EMAIL_SUCCESS
   })
+}
+
+export const forgotPasswordController = async (req: Request, res: Response, next: NextFunction) => {
+  const { _id } = req.user as User
+  const user_id = (_id as ObjectId).toString()
+  const result = await usersService.forgortPassword(user_id)
+  res.json(result)
+}
+
+export const verifyForgotPasswordController = async (req: Request, res: Response, next: NextFunction) => {
+  res.json({
+    message: USERS_MESSAGES.VERIFY_FORGOT_PASSWORD_SUCCESS
+  })
+}
+
+export const resetPasswordController = async (
+  req: Request<ParamsDictionary, any, ResetPasswordReqBody>,
+  res: Response,
+  next: NextFunction
+) => {
+  const { user_id } = req.decoded_forgot_password_token as TokenPayload
+  const { password } = req.body
+  const result = await usersService.resetPassword(user_id, password)
+  res.json(result)
 }
