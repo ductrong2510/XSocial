@@ -392,3 +392,27 @@ export const updateMeValidator = validate(
     cover_photo: imageUrlSchema
   })
 )
+
+export const changePasswordValidator = validate(
+  checkSchema({
+    old_password: {
+      custom: {
+        options: async (value, { req }) => {
+          const { user_id } = (req as Request).decoded_authorization as TokenPayload
+          const user = await databaseService.users.findOne({
+            _id: new ObjectId(user_id)
+          })
+          if (hashPassword(value) !== user?.password) {
+            throw new ErrorWithStatus({
+              message: USERS_MESSAGES.OLD_PASSWORD_NOT_MATCH,
+              status: HTTP_STATUS.FORBIDDEN
+            })
+          }
+          return true
+        }
+      }
+    },
+    password: passwordSchema,
+    confirm_password: confirmPasswordSchema
+  })
+)

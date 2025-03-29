@@ -123,3 +123,60 @@ export const updateMeController = async (req: Request, res: Response, next: Next
     result
   })
 }
+
+export const getUserProfileController = async (req: Request, res: Response, next: NextFunction) => {
+  const { username } = req.params
+  const result = await usersService.getUserProfile(username)
+  res.json({
+    message: USERS_MESSAGES.GET_PROFILE_SUCCESS,
+    result
+  })
+}
+
+export const followUserController = async (req: Request, res: Response, next: NextFunction) => {
+  const { user_id: followed_user_id } = req.params
+  const { user_id } = req.decoded_authorization as TokenPayload
+  const follow = await databaseService.followers.findOne({
+    user_id: new ObjectId(user_id),
+    followed_user_id: new ObjectId(followed_user_id)
+  })
+  if (follow) {
+    res.json({
+      message: USERS_MESSAGES.FOLLOWED
+    })
+    return
+  }
+  await usersService.followUser(user_id, followed_user_id)
+  res.json({
+    message: USERS_MESSAGES.FOLLOW_SUCCESS
+  })
+}
+
+export const unfollowUserController = async (req: Request, res: Response, next: NextFunction) => {
+  const { user_id: followed_user_id } = req.params
+  const { user_id } = req.decoded_authorization as TokenPayload
+  const follow = await databaseService.followers.findOne({
+    user_id: new ObjectId(user_id),
+    followed_user_id: new ObjectId(followed_user_id)
+  })
+  if (!follow) {
+    res.status(404).json({
+      message: USERS_MESSAGES.USER_NOT_FOUND,
+      status: HTTP_STATUS.NOT_FOUND
+    })
+    return
+  }
+  await usersService.unfollowUser(user_id, followed_user_id)
+  res.json({
+    message: USERS_MESSAGES.UNFOLLOW_SUCCESS
+  })
+}
+
+export const changePasswordController = async (req: Request, res: Response, next: NextFunction) => {
+  const { user_id } = req.decoded_authorization as TokenPayload
+  const { password } = req.body
+  await usersService.changePassword(user_id, password)
+  res.json({
+    message: USERS_MESSAGES.CHANGE_PASSWORD_SUCCESS
+  })
+}

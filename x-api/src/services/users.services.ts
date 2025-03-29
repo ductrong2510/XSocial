@@ -8,6 +8,8 @@ import { USERS_MESSAGES } from '~/constants/messages'
 import { RefreshToken } from '~/models/schemas/RefreshTokens.schema'
 import { ObjectId } from 'mongodb'
 import ms from 'ms'
+import { verify } from 'crypto'
+import { Follower } from '~/models/schemas/Follower.schema'
 
 class UsersService {
   private async signAccessToken({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
@@ -222,6 +224,48 @@ class UsersService {
       }
     )
     return result
+  }
+  async getUserProfile(username: string) {
+    const result = await databaseService.users.findOne(
+      {
+        username
+      },
+      {
+        projection: {
+          password: 0,
+          email_verify_token: 0,
+          forgot_password_token: 0,
+          verify: 0,
+          updated_at: 0
+        }
+      }
+    )
+    return result
+  }
+  async followUser(user_id: string, followed_user_id: string) {
+    await databaseService.followers.insertOne(
+      new Follower({ user_id: new ObjectId(user_id), followed_user_id: new ObjectId(followed_user_id) })
+    )
+  }
+  async unfollowUser(user_id: string, followed_user_id: string) {
+    await databaseService.followers.deleteOne(
+      new Follower({ user_id: new ObjectId(user_id), followed_user_id: new ObjectId(followed_user_id) })
+    )
+  }
+  async changePassword(user_id: string, password: string) {
+    await databaseService.users.updateOne(
+      {
+        _id: new ObjectId(user_id)
+      },
+      {
+        $set: {
+          password: hashPassword(password)
+        },
+        $currentDate: {
+          updated_at: true
+        }
+      }
+    )
   }
 }
 

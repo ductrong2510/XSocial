@@ -1,12 +1,16 @@
 import { Router } from 'express'
 import {
+  changePasswordController,
+  followUserController,
   forgotPasswordController,
   getMeController,
+  getUserProfileController,
   loginController,
   logoutController,
   registerController,
   resendVerifyEmailController,
   resetPasswordController,
+  unfollowUserController,
   updateMeController,
   verifyEmailController,
   verifyForgotPasswordController
@@ -14,6 +18,7 @@ import {
 import { filterMiddleware } from '~/middlewares/common.middlewares'
 import {
   accessTokenValidator,
+  changePasswordValidator,
   emailVerifyTokenValidator,
   forgotPasswordValidator,
   loginValidator,
@@ -72,6 +77,17 @@ usersRouter.patch(
   ]),
   updateMeValidator,
   wrapRequestHandler(updateMeController)
+)
+
+usersRouter.post('/:user_id', accessTokenValidator, verifiedUserValidator, wrapRequestHandler(followUserController))
+
+usersRouter.delete('/:user_id', accessTokenValidator, verifiedUserValidator, wrapRequestHandler(unfollowUserController))
+
+usersRouter.patch(
+  '/change-password',
+  accessTokenValidator,
+  changePasswordValidator,
+  wrapRequestHandler(changePasswordController)
 )
 
 export default usersRouter
