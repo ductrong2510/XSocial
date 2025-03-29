@@ -24,7 +24,8 @@ export const registerController = async (
 export const loginController = async (req: Request, res: Response, next: NextFunction) => {
   const user = req.user as User
   const user_id = user._id as ObjectId
-  const result = await usersService.login(user_id.toString())
+  const verify = user.verify
+  const result = await usersService.login({ user_id: user_id.toString(), verify })
   res.status(200).json({
     message: USERS_MESSAGES.LOGIN_SUCCESS,
     result
@@ -38,7 +39,7 @@ export const logoutController = async (req: Request, res: Response, next: NextFu
 }
 
 export const verifyEmailController = async (req: Request, res: Response, next: NextFunction) => {
-  const user_id = (req.decoded_email_verify_token as TokenPayload).user_id
+  const { user_id, verify } = req.decoded_email_verify_token as TokenPayload
   const user = await databaseService.users.findOne({ _id: new ObjectId(user_id) })
   if (user === null) {
     res.status(HTTP_STATUS.NOT_FOUND).json({
@@ -52,7 +53,7 @@ export const verifyEmailController = async (req: Request, res: Response, next: N
     })
     return
   }
-  const result = await usersService.verifyEmail(user_id)
+  const result = await usersService.verifyEmail({ user_id, verify })
   res.json({
     message: USERS_MESSAGES.EMAIL_VERIFY_SUCCESS,
     result
@@ -60,7 +61,7 @@ export const verifyEmailController = async (req: Request, res: Response, next: N
 }
 
 export const resendVerifyEmailController = async (req: Request, res: Response, next: NextFunction) => {
-  const user_id = (req.decoded_authorization as TokenPayload).user_id
+  const { user_id, verify } = req.decoded_authorization as TokenPayload
   const user = await databaseService.users.findOne({ _id: new ObjectId(user_id) })
   if (user === null) {
     res.status(HTTP_STATUS.NOT_FOUND).json({
@@ -74,16 +75,16 @@ export const resendVerifyEmailController = async (req: Request, res: Response, n
     })
     return
   }
-  await usersService.signEmailVerifyToken(user_id)
+  await usersService.signEmailVerifyToken({ user_id, verify })
   res.json({
     message: USERS_MESSAGES.RESEND_VERIFY_EMAIL_SUCCESS
   })
 }
 
 export const forgotPasswordController = async (req: Request, res: Response, next: NextFunction) => {
-  const { _id } = req.user as User
+  const { _id, verify } = req.user as User
   const user_id = (_id as ObjectId).toString()
-  const result = await usersService.forgortPassword(user_id)
+  const result = await usersService.forgortPassword({ user_id, verify })
   res.json(result)
 }
 
@@ -102,4 +103,23 @@ export const resetPasswordController = async (
   const { password } = req.body
   const result = await usersService.resetPassword(user_id, password)
   res.json(result)
+}
+
+export const getMeController = async (req: Request, res: Response, next: NextFunction) => {
+  const { user_id } = req.decoded_authorization as TokenPayload
+  const result = await usersService.getMe(user_id)
+  res.json({
+    message: USERS_MESSAGES.GET_ME_SUCCESS,
+    result
+  })
+}
+
+export const updateMeController = async (req: Request, res: Response, next: NextFunction) => {
+  const { user_id } = req.decoded_authorization as TokenPayload
+  const { body } = req
+  const result = await usersService.updateMe(user_id, body)
+  res.json({
+    message: USERS_MESSAGES.UPDATE_ME_SUCCESS,
+    result
+  })
 }

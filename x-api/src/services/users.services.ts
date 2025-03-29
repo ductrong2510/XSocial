@@ -3,18 +3,19 @@ import databaseService from './database.services'
 import { signToken } from '~/utils/jwt'
 import { hashPassword } from '~/utils/crypto'
 import { TokenType, UserVerifyStatus } from '~/constants/enums'
-import { RegisterReqBody } from '~/models/requests/Users.requests'
+import { RegisterReqBody, UpdateMeReqBody } from '~/models/requests/Users.requests'
 import { USERS_MESSAGES } from '~/constants/messages'
 import { RefreshToken } from '~/models/schemas/RefreshTokens.schema'
 import { ObjectId } from 'mongodb'
 import ms from 'ms'
 
 class UsersService {
-  private async signAccessToken(user_id: string) {
+  private async signAccessToken({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
     return signToken({
       payload: {
         user_id,
-        tokenType: TokenType.AccessToken
+        tokenType: TokenType.AccessToken,
+        verify
       },
       privateKey: process.env.JWT_ACCESS_TOKEN_SECRET as string,
       options: {
@@ -22,11 +23,12 @@ class UsersService {
       }
     })
   }
-  private async signRefreshToken(user_id: string) {
+  private async signRefreshToken({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
     return signToken({
       payload: {
         user_id,
-        tokenType: TokenType.RefreshToken
+        tokenType: TokenType.RefreshToken,
+        verify
       },
       privateKey: process.env.JWT_REFRESH_TOKEN_SECRET as string,
       options: {
@@ -34,21 +36,22 @@ class UsersService {
       }
     })
   }
-  private async signAccessAndRefreshToken(user_id: string) {
+  private async signAccessAndRefreshToken(payload: { user_id: string; verify: UserVerifyStatus }) {
     const [access_token, refresh_token] = await Promise.all([
-      this.signAccessToken(user_id),
-      this.signRefreshToken(user_id)
+      this.signAccessToken(payload),
+      this.signRefreshToken(payload)
     ])
     return {
       access_token,
       refresh_token
     }
   }
-  async signEmailVerifyToken(user_id: string) {
+  async signEmailVerifyToken({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
     const email_verify_token = await signToken({
       payload: {
         user_id,
-        tokenType: TokenType.EmailVerifyToken
+        tokenType: TokenType.EmailVerifyToken,
+        verify
       },
       privateKey: process.env.JWT_EMAIL_VERIFY_TOKEN_SECRET as string,
       options: {
@@ -64,11 +67,12 @@ class UsersService {
       }
     )
   }
-  async signForgotPasswordToken(user_id: string) {
+  async signForgotPasswordToken({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
     return signToken({
       payload: {
         user_id,
-        tokenType: TokenType.ForgotPasswordToken
+        tokenType: TokenType.ForgotPasswordToken,
+        verify
       },
       privateKey: process.env.JWT_FORGOT_PASSWORD_TOKEN_SECRET as string,
       options: {
@@ -83,15 +87,21 @@ class UsersService {
   }
 
   async register(payload: RegisterReqBody) {
+    const _id = new ObjectId()
+    const user_id = _id.toString()
     const result = await databaseService.users.insertOne(
       new User({
         ...payload,
+        _id,
         date_of_birth: new Date(payload.date_of_birth),
-        password: hashPassword(payload.password)
+        password: hashPassword(payload.password),
+        username: `user${user_id}`
       })
     )
-    const user_id = result.insertedId.toString()
-    const [token] = await Promise.all([this.signAccessAndRefreshToken(user_id), this.signEmailVerifyToken(user_id)])
+    const [token] = await Promise.all([
+      this.signAccessAndRefreshToken({ user_id, verify: UserVerifyStatus.Unverified }),
+      this.signEmailVerifyToken({ user_id, verify: UserVerifyStatus.Unverified })
+    ])
     const { access_token, refresh_token } = token
     await databaseService.refresh_tokens.insertOne(
       new RefreshToken({
@@ -104,8 +114,8 @@ class UsersService {
       refresh_token
     }
   }
-  async login(user_id: string) {
-    const { access_token, refresh_token } = await this.signAccessAndRefreshToken(user_id)
+  async login({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
+    const { access_token, refresh_token } = await this.signAccessAndRefreshToken({ user_id, verify })
     await databaseService.refresh_tokens.insertOne(
       new RefreshToken({
         token: refresh_token,
@@ -123,7 +133,7 @@ class UsersService {
       message: USERS_MESSAGES.LOGOUT_SUCCESS
     }
   }
-  async verifyEmail(user_id: string) {
+  async verifyEmail({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
     await databaseService.users.updateOne(
       { _id: new ObjectId(user_id) },
       {
@@ -136,14 +146,14 @@ class UsersService {
         }
       }
     )
-    const { access_token, refresh_token } = await this.signAccessAndRefreshToken(user_id)
+    const { access_token, refresh_token } = await this.signAccessAndRefreshToken({ user_id, verify })
     return {
       access_token,
       refresh_token
     }
   }
-  async forgortPassword(user_id: string) {
-    const forgot_password_token = await this.signForgotPasswordToken(user_id)
+  async forgortPassword({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
+    const forgot_password_token = await this.signForgotPasswordToken({ user_id, verify })
     await databaseService.users.updateOne(
       { _id: new ObjectId(user_id) },
       {
@@ -175,6 +185,43 @@ class UsersService {
     return {
       message: USERS_MESSAGES.RESET_PASSWORD_SUCCESS
     }
+  }
+  async getMe(user_id: string) {
+    const result = await databaseService.users.findOne(
+      {
+        _id: new ObjectId(user_id)
+      },
+      {
+        projection: {
+          password: 0,
+          email_verify_token: 0,
+          forgot_password_token: 0
+        }
+      }
+    )
+    return result
+  }
+  async updateMe(user_id: string, payload: UpdateMeReqBody) {
+    const result = await databaseService.users.findOneAndUpdate(
+      {
+        _id: new ObjectId(user_id)
+      },
+      {
+        $set: payload,
+        $currentDate: {
+          updated_at: true
+        }
+      },
+      {
+        returnDocument: 'after',
+        projection: {
+          password: 0,
+          email_verify_token: 0,
+          forgot_password_token: 0
+        }
+      }
+    )
+    return result
   }
 }
 
