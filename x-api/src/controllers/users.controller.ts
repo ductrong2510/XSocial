@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { UserVerifyStatus } from '~/constants/enums'
 import HTTP_STATUS from '~/constants/httpStatus'
 import { USERS_MESSAGES } from '~/constants/messages'
+import { ErrorWithStatus } from '~/models/Errors'
 import { RegisterReqBody, ResetPasswordReqBody, TokenPayload } from '~/models/requests/Users.requests'
 import User from '~/models/schemas/User.shema'
 import databaseService from '~/services/database.services'
@@ -127,6 +128,12 @@ export const updateMeController = async (req: Request, res: Response, next: Next
 export const getUserProfileController = async (req: Request, res: Response, next: NextFunction) => {
   const { username } = req.params
   const result = await usersService.getUserProfile(username)
+  if (!result) {
+    throw new ErrorWithStatus({
+      message: USERS_MESSAGES.USER_NOT_FOUND,
+      status: HTTP_STATUS.NOT_FOUND
+    })
+  }
   res.json({
     message: USERS_MESSAGES.GET_PROFILE_SUCCESS,
     result
