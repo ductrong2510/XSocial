@@ -1,8 +1,8 @@
 import { Collection, Db, MongoClient, ServerApiVersion } from 'mongodb'
 import User from '~/models/schemas/User.shema'
 import { config } from 'dotenv'
-import { RefreshToken } from '~/models/schemas/RefreshTokens.schema'
-import { Follower } from '~/models/schemas/Follower.schema'
+import  RefreshToken  from '~/models/schemas/RefreshTokens.schema'
+import Follower  from '~/models/schemas/Follower.schema'
 
 config()
 

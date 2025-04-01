@@ -1,5 +1,5 @@
 import { JwtPayload } from 'jsonwebtoken'
-import { TokenType } from '~/constants/enums'
+import { TokenType, UserVerifyStatus } from '~/constants/enums'
 
 export interface RegisterReqBody {
   name: string
@@ -29,4 +29,7 @@ export interface UpdateMeReqBody {
 export interface TokenPayload extends JwtPayload {
   user_id: string
   tokenType: TokenType
+  verify: UserVerifyStatus
+  exp: number
+  iat: number
 }

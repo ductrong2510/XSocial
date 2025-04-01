@@ -1,15 +1,14 @@
 import User from '~/models/schemas/User.shema'
 import databaseService from './database.services'
-import { signToken } from '~/utils/jwt'
+import { signToken, verifyToken } from '~/utils/jwt'
 import { hashPassword } from '~/utils/crypto'
 import { TokenType, UserVerifyStatus } from '~/constants/enums'
 import { RegisterReqBody, UpdateMeReqBody } from '~/models/requests/Users.requests'
 import { USERS_MESSAGES } from '~/constants/messages'
-import { RefreshToken } from '~/models/schemas/RefreshTokens.schema'
+import RefreshToken from '~/models/schemas/RefreshTokens.schema'
 import { ObjectId } from 'mongodb'
 import ms from 'ms'
-import { verify } from 'crypto'
-import { Follower } from '~/models/schemas/Follower.schema'
+import Follower from '~/models/schemas/Follower.schema'
 
 class UsersService {
   private async signAccessToken({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
@@ -25,7 +24,26 @@ class UsersService {
       }
     })
   }
-  private async signRefreshToken({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
+  private async signRefreshToken({
+    user_id,
+    verify,
+    exp
+  }: {
+    user_id: string
+    verify: UserVerifyStatus
+    exp?: number
+  }) {
+    if (exp) {
+      return signToken({
+        payload: {
+          user_id,
+          tokenType: TokenType.RefreshToken,
+          verify,
+          exp
+        },
+        privateKey: process.env.JWT_REFRESH_TOKEN_SECRET as string
+      })
+    }
     return signToken({
       payload: {
         user_id,
@@ -47,6 +65,12 @@ class UsersService {
       access_token,
       refresh_token
     }
+  }
+  private decodedRefreshToken(refresh_token: string) {
+    return verifyToken({
+      token: refresh_token,
+      secretOrPublicKey: process.env.JWT_REFRESH_TOKEN_SECRET as string
+    })
   }
   async signEmailVerifyToken({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
     const email_verify_token = await signToken({
@@ -105,10 +129,13 @@ class UsersService {
       this.signEmailVerifyToken({ user_id, verify: UserVerifyStatus.Unverified })
     ])
     const { access_token, refresh_token } = token
+    const { iat, exp } = await this.decodedRefreshToken(refresh_token)
     await databaseService.refresh_tokens.insertOne(
       new RefreshToken({
         token: refresh_token,
-        user_id: new ObjectId(user_id)
+        user_id: new ObjectId(user_id),
+        iat,
+        exp
       })
     )
     return {
@@ -118,10 +145,13 @@ class UsersService {
   }
   async login({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
     const { access_token, refresh_token } = await this.signAccessAndRefreshToken({ user_id, verify })
+    const { iat, exp } = await this.decodedRefreshToken(refresh_token)
     await databaseService.refresh_tokens.insertOne(
       new RefreshToken({
         token: refresh_token,
-        user_id: new ObjectId(user_id)
+        user_id: new ObjectId(user_id),
+        iat,
+        exp
       })
     )
     return {
@@ -133,6 +163,36 @@ class UsersService {
     await databaseService.refresh_tokens.deleteOne({ token: refresh_token })
     return {
       message: USERS_MESSAGES.LOGOUT_SUCCESS
+    }
+  }
+  async refreshToken({
+    user_id,
+    verify,
+    refresh_token,
+    exp
+  }: {
+    user_id: string
+    verify: UserVerifyStatus
+    refresh_token: string
+    exp: number
+  }) {
+    const [new_access_token, new_refresh_token] = await Promise.all([
+      this.signAccessToken({ user_id, verify }),
+      this.signRefreshToken({ user_id, verify, exp }),
+      databaseService.refresh_tokens.deleteOne({ token: refresh_token })
+    ])
+    const { iat } = await this.decodedRefreshToken(new_refresh_token)
+    await databaseService.refresh_tokens.insertOne(
+      new RefreshToken({
+        user_id: new ObjectId(user_id),
+        token: new_refresh_token,
+        iat,
+        exp
+      })
+    )
+    return {
+      access_token: new_access_token,
+      refresh_token: new_refresh_token
     }
   }
   async verifyEmail({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {

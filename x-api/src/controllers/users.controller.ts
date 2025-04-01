@@ -39,6 +39,16 @@ export const logoutController = async (req: Request, res: Response, next: NextFu
   res.status(200).json(result)
 }
 
+export const refreshTokenController = async (req: Request, res: Response, next: NextFunction) => {
+  const refresh_token = req.body.refresh_token
+  const { user_id, verify, exp } = req.decoded_refresh_token as TokenPayload
+  const result = await usersService.refreshToken({ user_id, verify, refresh_token, exp })
+  res.json({
+    message: USERS_MESSAGES.REFRESH_TOKEN_SUCCESS,
+    result
+  })
+}
+
 export const verifyEmailController = async (req: Request, res: Response, next: NextFunction) => {
   const { user_id, verify } = req.decoded_email_verify_token as TokenPayload
   const user = await databaseService.users.findOne({ _id: new ObjectId(user_id) })
