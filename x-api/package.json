@@ -20,6 +20,7 @@
     "@eslint/js": "^9.23.0",
     "@types/express": "^5.0.1",
     "@types/express-serve-static-core": "^5.0.6",
+    "@types/formidable": "^3.4.5",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/lodash": "^4.17.16",
     "@types/ms": "^2.1.0",
@@ -40,8 +41,10 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "express-validator": "^7.2.1",
+    "formidable": "^3.5.2",
     "jsonwebtoken": "^9.0.2",
     "lodash": "^4.17.21",
-    "mongodb": "^6.15.0"
+    "mongodb": "^6.15.0",
+    "sharp": "^0.33.5"
   }
 }
