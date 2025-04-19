@@ -1,10 +1,16 @@
+import { NextFunction, Request, Response } from 'express'
 import { checkSchema } from 'express-validator'
 import { isEmpty, without } from 'lodash'
 import { ObjectId } from 'mongodb'
-import { MediaType, TweetAudience, TweetType } from '~/constants/enums'
-import { TWEETS_MESSAGES } from '~/constants/messages'
+import { MediaType, TweetAudience, TweetType, UserVerifyStatus } from '~/constants/enums'
+import HTTP_STATUS from '~/constants/httpStatus'
+import { TWEETS_MESSAGES, USERS_MESSAGES } from '~/constants/messages'
+import { ErrorWithStatus } from '~/models/Errors'
+import { TokenPayload } from '~/models/requests/Users.requests'
+import Tweet from '~/models/schemas/Tweet.schema'
 import databaseService from '~/services/database.services'
 import { numberEnumArray } from '~/utils/common'
+import { wrapRequestHandler } from '~/utils/handlers'
 import { validate } from '~/utils/validate'
 
 const tweetTypes = numberEnumArray(TweetType)
@@ -100,11 +106,100 @@ export const tweetIdValidator = validate(
           errorMessage: TWEETS_MESSAGES.INVALID_TWEET_ID
         },
         custom: {
-          options: async (value) => {
-            const tweet = await databaseService.tweets.findOne({ _id: new ObjectId(value as string) })
+          options: async (value, { req }) => {
+            const [tweet] = await databaseService.tweets
+              .aggregate<Tweet>([
+                {
+                  $match: {
+                    _id: new ObjectId('6803ac385b7c57248bc7ec64')
+                  }
+                },
+                {
+                  $lookup: {
+                    from: 'hashtags',
+                    localField: 'hashtags',
+                    foreignField: '_id',
+                    as: 'hashtags'
+                  }
+                },
+                {
+                  $lookup: {
+                    from: 'users',
+                    localField: 'mentions',
+                    foreignField: '_id',
+                    as: 'mentions'
+                  }
+                },
+                {
+                  $addFields: {
+                    mentions: {
+                      $map: {
+                        input: '$mentions',
+                        as: 'mention',
+                        in: {
+                          _id: '$$mention._id',
+                          name: '$$mention.name',
+                          username: '$$mention.username',
+                          email: '$$mention.email'
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  $lookup: {
+                    from: 'tweets',
+                    localField: '_id',
+                    foreignField: 'parent_id',
+                    as: 'tweet_childrens'
+                  }
+                },
+                {
+                  $addFields: {
+                    retweet_count: {
+                      $size: {
+                        $filter: {
+                          input: '$tweet_childrens',
+                          as: 'tweet',
+                          cond: {
+                            $eq: ['$$tweet.type', 1]
+                          }
+                        }
+                      }
+                    },
+                    comment_count: {
+                      $size: {
+                        $filter: {
+                          input: '$tweet_childrens',
+                          as: 'tweet',
+                          cond: {
+                            $eq: ['$$tweet.type', 2]
+                          }
+                        }
+                      }
+                    },
+                    quote_count: {
+                      $size: {
+                        $filter: {
+                          input: '$tweet_childrens',
+                          as: 'tweet',
+                          cond: {
+                            $eq: ['$$tweet.type', 3]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  $unset: 'tweet_childrens'
+                }
+              ])
+              .toArray()
             if (!tweet) {
               throw new Error(TWEETS_MESSAGES.TWEET_NOT_FOUND)
             }
+            ;(req as Request).tweet = tweet
             return true
           }
         }
@@ -113,3 +208,26 @@ export const tweetIdValidator = validate(
     ['body', 'params']
   )
 )
+
+export const audienceValidator = wrapRequestHandler(async (req: Request, res: Response, next: NextFunction) => {
+  const tweet = req.tweet as Tweet
+  const { user_id } = req.decoded_authorization as TokenPayload
+  const { user_id: author_id } = tweet
+  const author = await databaseService.users.findOne({ _id: new ObjectId(author_id) })
+  if (!author || author.verify === UserVerifyStatus.Banned) {
+    throw new ErrorWithStatus({
+      message: USERS_MESSAGES.USER_NOT_FOUND,
+      status: HTTP_STATUS.NOT_FOUND
+    })
+  }
+  if (tweet.audience === TweetAudience.TwitterCircle) {
+    const isInTwitterCircle = author.twitter_circle.some((id) => id.equals(user_id))
+    if (!author_id.equals(user_id) && !isInTwitterCircle) {
+      throw new ErrorWithStatus({
+        message: TWEETS_MESSAGES.TWEET_NOT_PUBLIC,
+        status: HTTP_STATUS.FORBIDDEN
+      })
+    }
+  }
+  next()
+})

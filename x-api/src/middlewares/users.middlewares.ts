@@ -13,6 +13,7 @@ import { ObjectId } from 'mongodb'
 import { TokenPayload } from '~/models/requests/Users.requests'
 import { UserVerifyStatus } from '~/constants/enums'
 import { REGEX_USERNAME } from '~/constants/regex'
+import { wrapRequestHandler } from '~/utils/handlers'
 
 const passwordSchema: ParamSchema = {
   notEmpty: {
@@ -416,3 +417,12 @@ export const changePasswordValidator = validate(
     confirm_password: confirmPasswordSchema
   })
 )
+
+export const isUserLoggedInValidator = (middleware: (req: Request, res: Response, next: NextFunction) => void) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (req.headers.authorization) {
+      return middleware(req, res, next)
+    }
+    next()
+  }
+}
