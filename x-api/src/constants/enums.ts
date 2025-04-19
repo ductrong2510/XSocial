@@ -14,3 +14,20 @@ export enum MediaType {
   Image,
   Video
 }
+
+export interface Media {
+  url: string
+  type: MediaType // video, image
+}
+
+export enum TweetAudience {
+  Everyone, // 0
+  TwitterCircle // 1
+}
+
+export enum TweetType {
+  Tweet,
+  Retweet,
+  Comment,
+  QuoteTweet
+}
