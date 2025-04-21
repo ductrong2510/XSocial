@@ -111,7 +111,20 @@ export const tweetIdValidator = validate(
               .aggregate<Tweet>([
                 {
                   $match: {
-                    _id: new ObjectId('6803ac385b7c57248bc7ec64')
+                    _id: new ObjectId(value as string)
+                  }
+                },
+                {
+                  $lookup: {
+                    from: 'users',
+                    localField: 'user_id',
+                    foreignField: '_id',
+                    as: 'user'
+                  }
+                },
+                {
+                  $unwind: {
+                    path: '$user'
                   }
                 },
                 {
@@ -148,6 +161,22 @@ export const tweetIdValidator = validate(
                 },
                 {
                   $lookup: {
+                    from: 'bookmarks',
+                    localField: '_id',
+                    foreignField: 'tweet_id',
+                    as: 'bookmarks'
+                  }
+                },
+                {
+                  $lookup: {
+                    from: 'likes',
+                    localField: '_id',
+                    foreignField: 'tweet_id',
+                    as: 'likes'
+                  }
+                },
+                {
+                  $lookup: {
                     from: 'tweets',
                     localField: '_id',
                     foreignField: 'parent_id',
@@ -156,6 +185,12 @@ export const tweetIdValidator = validate(
                 },
                 {
                   $addFields: {
+                    bookmarks: {
+                      $size: '$bookmarks'
+                    },
+                    likes: {
+                      $size: '$likes'
+                    },
                     retweet_count: {
                       $size: {
                         $filter: {
@@ -192,7 +227,16 @@ export const tweetIdValidator = validate(
                   }
                 },
                 {
-                  $unset: 'tweet_childrens'
+                  $project: {
+                    tweet_childrens: 0,
+                    user: {
+                      date_of_birth: 0,
+                      password: 0,
+                      forgot_password_token: 0,
+                      twitter_circle: 0,
+                      email_verify_token: 0
+                    }
+                  }
                 }
               ])
               .toArray()
@@ -231,3 +275,37 @@ export const audienceValidator = wrapRequestHandler(async (req: Request, res: Re
   }
   next()
 })
+
+export const getTweetChildrenValidator = validate(
+  checkSchema({
+    tweet_type: {
+      isIn: {
+        options: [tweetTypes],
+        errorMessage: TWEETS_MESSAGES.INVALID_TYPE
+      }
+    }
+  })
+)
+
+export const paginationValidator = validate(
+  checkSchema({
+    limit: {
+      isNumeric: true,
+      custom: {
+        options: (value) => {
+          if (value < 1 || value > 100) throw new Error('Only allow 1 <= limit <= 100')
+          return true
+        }
+      }
+    },
+    page: {
+      isNumeric: true,
+      custom: {
+        options: (value) => {
+          if (value < 1) throw new Error('Only allow page >= 1')
+          return true
+        }
+      }
+    }
+  })
+)

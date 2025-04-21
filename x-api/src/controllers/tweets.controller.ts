@@ -1,8 +1,9 @@
 import { Request, Response, NextFunction } from 'express'
 import { ParamsDictionary } from 'express-serve-static-core'
 import { ObjectId } from 'mongodb'
+import { TweetType } from '~/constants/enums'
 import { TWEETS_MESSAGES } from '~/constants/messages'
-import { CreateTweetReqBody } from '~/models/requests/Tweets.requests'
+import { CreateTweetReqBody, Pagination, TweetChildrenQuery, TweetParam } from '~/models/requests/Tweets.requests'
 import { TokenPayload } from '~/models/requests/Users.requests'
 import Tweet from '~/models/schemas/Tweet.schema'
 import tweetsService from '~/services/tweets.services'
@@ -20,7 +21,7 @@ export const createTweetController = async (
   })
 }
 
-export const getTweetController = async (req: Request, res: Response, next: NextFunction) => {
+export const getTweetController = async (req: Request<TweetParam>, res: Response, next: NextFunction) => {
   const tweet = req.tweet as Tweet
   const views = await tweetsService.increaseView(tweet._id as ObjectId, req.decoded_authorization?.user_id)
   const result = {
@@ -31,5 +32,48 @@ export const getTweetController = async (req: Request, res: Response, next: Next
   res.json({
     message: TWEETS_MESSAGES.GET_TWEET_SUCCESSFULLY,
     result
+  })
+}
+
+export const getTweetChildrenController = async (
+  req: Request<TweetParam, any, any, TweetChildrenQuery>,
+  res: Response,
+  next: NextFunction
+) => {
+  const user_id = req.decoded_authorization?.user_id
+  const tweet_id = req.params.tweet_id
+  const type = Number(req.query.tweet_type) as TweetType
+  const limit = Number(req.query.limit)
+  const page = Number(req.query.page)
+  const result = await tweetsService.getTweetChildren({ tweet_id, limit, page, type, user_id })
+  res.json({
+    message: 'Get tweet children successfully',
+    tweets: result.tweets,
+    type,
+    pagination: {
+      page: result.page,
+      limit: result.limit,
+      total_page: Math.ceil(result.total / limit)
+    }
+  })
+}
+
+export const getNewFeedsController = async (
+  req: Request<ParamsDictionary, any, any, Pagination>,
+  res: Response,
+  next: NextFunction
+) => {
+  const page = Number(req.query.page)
+  const limit = Number(req.query.limit)
+  const { user_id } = req.decoded_authorization as TokenPayload
+  const result = await tweetsService.getNewFeeds({ user_id, page, limit })
+  res.json({
+    message: 'Get new feeds successfully',
+    tweets: result.tweets,
+    pagination: {
+      page: result.page,
+      limit: result.limit,
+      total_page: Math.ceil(result.total / limit)
+    }
   })
 }

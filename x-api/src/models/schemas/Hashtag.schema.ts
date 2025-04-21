@@ -6,11 +6,11 @@ interface HashtagConstructor {
   created_at?: Date
 }
 class Hashtag {
-  _id?: ObjectId
+  _id: ObjectId
   name: string
   created_at: Date
   constructor({ _id, name, created_at }: HashtagConstructor) {
-    this._id = _id
+    this._id = _id || new ObjectId()
     this.name = name
     this.created_at = created_at || new Date()
   }
