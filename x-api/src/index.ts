@@ -9,6 +9,7 @@ import { UPLOAD_IMAGES_DIR, UPLOAD_VIDEOS_DIR } from './constants/dir'
 import tweetsRouter from './routes/tweets.routes'
 import bookmarksRouter from './routes/bookmarks.routes'
 import likesRouter from './routes/likes.routes'
+import searchRouter from './routes/search.routes'
 
 config()
 const PORT = process.env.PORT || 6603
@@ -21,6 +22,7 @@ databaseService.connect().then(() => {
   databaseService.indexUsers()
   databaseService.indexRefreshTokens()
   databaseService.indexFollowers()
+  databaseService.indexTweets()
 })
 
 app.use('/users', usersRouter)
@@ -30,6 +32,7 @@ app.use('/static/video', express.static(UPLOAD_VIDEOS_DIR))
 app.use('/tweets', tweetsRouter)
 app.use('/bookmarks', bookmarksRouter)
 app.use('/likes', likesRouter)
+app.use('/search', searchRouter)
 app.use(defaultErrorHandler)
 app.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`)

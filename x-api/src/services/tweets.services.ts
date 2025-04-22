@@ -297,6 +297,9 @@ class TweetsService {
                       'user.twitter_circle': user_id_obj
                     }
                   ]
+                },
+                {
+                  user_id: user_id_obj
                 }
               ]
             }
@@ -486,12 +489,11 @@ class TweetsService {
       tweet.user_views += 1
       tweet.updated_at = new Date()
     })
-    console.log(ids)
     return {
       tweets,
       limit,
       page,
-      total: total[0].total
+      total: total[0]?.total || 0
     }
   }
 }

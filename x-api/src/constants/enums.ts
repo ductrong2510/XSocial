@@ -15,6 +15,11 @@ export enum MediaType {
   Video
 }
 
+export enum MediaQueryType {
+  Image = 'image',
+  Video = 'video'
+}
+
 export interface Media {
   url: string
   type: MediaType // video, image
@@ -30,4 +35,9 @@ export enum TweetType {
   Retweet,
   Comment,
   QuoteTweet
+}
+
+export enum PeopleFollow {
+  Everyone = '0',
+  Following = '1'
 }

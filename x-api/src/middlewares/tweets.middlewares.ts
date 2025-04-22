@@ -18,84 +18,87 @@ const tweetAudiences = numberEnumArray(TweetAudience)
 const mediaTypes = numberEnumArray(MediaType)
 
 export const createTweetValidator = validate(
-  checkSchema({
-    type: {
-      isIn: {
-        options: [tweetTypes],
-        errorMessage: TWEETS_MESSAGES.INVALID_TYPE
-      }
-    },
-    audience: {
-      isIn: {
-        options: [tweetAudiences],
-        errorMessage: TWEETS_MESSAGES.INVALID_AUDIENCE
-      }
-    },
-    content: {
-      custom: {
-        options: (value, { req }) => {
-          if (req.body.type === TweetType.Retweet && value !== '') {
-            throw new Error(TWEETS_MESSAGES.CONTENT_MUST_BE_EMPTY_STRING)
+  checkSchema(
+    {
+      type: {
+        isIn: {
+          options: [tweetTypes],
+          errorMessage: TWEETS_MESSAGES.INVALID_TYPE
+        }
+      },
+      audience: {
+        isIn: {
+          options: [tweetAudiences],
+          errorMessage: TWEETS_MESSAGES.INVALID_AUDIENCE
+        }
+      },
+      content: {
+        custom: {
+          options: (value, { req }) => {
+            if (req.body.type === TweetType.Retweet && value !== '') {
+              throw new Error(TWEETS_MESSAGES.CONTENT_MUST_BE_EMPTY_STRING)
+            }
+            if (
+              without(tweetTypes, TweetType.Retweet).includes(req.body.type) &&
+              isEmpty(req.body.mentions) &&
+              isEmpty(req.body.hashtags) &&
+              value === ''
+            ) {
+              throw new Error(TWEETS_MESSAGES.CONTENT_MUST_BE_A_NON_EMPTY_STRING)
+            }
+            return true
           }
-          if (
-            without(tweetTypes, TweetType.Retweet).includes(req.body.type) &&
-            isEmpty(req.body.mentions) &&
-            isEmpty(req.body.hashtags) &&
-            value === ''
-          ) {
-            throw new Error(TWEETS_MESSAGES.CONTENT_MUST_BE_A_NON_EMPTY_STRING)
+        }
+      },
+      parent_id: {
+        custom: {
+          options: (value, { req }) => {
+            if (without(tweetTypes, TweetType.Tweet).includes(req.body.type) && !ObjectId.isValid(value)) {
+              throw new Error(TWEETS_MESSAGES.PARENT_ID_MUST_BE_A_VALID_TWEET_ID)
+            }
+            if (req.body.type === TweetType.Tweet && value !== null) {
+              throw new Error(TWEETS_MESSAGES.PARENT_ID_MUST_BE_NULL)
+            }
+            return true
           }
-          return true
+        }
+      },
+      hashtags: {
+        isArray: true,
+        custom: {
+          options: (value) => {
+            if (value.some((item: any) => typeof item !== 'string')) {
+              throw new Error(TWEETS_MESSAGES.HASHTAGS_MUST_BE_AN_ARRAY_OF_STRING)
+            }
+            return true
+          }
+        }
+      },
+      mentions: {
+        isArray: true,
+        custom: {
+          options: (value) => {
+            if (value.some((item: any) => !ObjectId.isValid(item))) {
+              throw new Error(TWEETS_MESSAGES.MENTIONS_MUST_BE_AN_ARRAY_OF_USER_ID)
+            }
+            return true
+          }
+        }
+      },
+      medias: {
+        isArray: true,
+        custom: {
+          options: (value) => {
+            if (value.some((item: any) => typeof item.url !== 'string' || !mediaTypes.includes(item.type))) {
+              throw new Error(TWEETS_MESSAGES.MEDIAS_MUST_BE_AN_ARRAY_OF_MEDIA_OBJECT)
+            }
+            return true
+          }
         }
       }
     },
-    parent_id: {
-      custom: {
-        options: (value, { req }) => {
-          if (without(tweetTypes, TweetType.Tweet).includes(req.body.type) && !ObjectId.isValid(value)) {
-            throw new Error(TWEETS_MESSAGES.PARENT_ID_MUST_BE_A_VALID_TWEET_ID)
-          }
-          if (req.body.type === TweetType.Tweet && value !== null) {
-            throw new Error(TWEETS_MESSAGES.PARENT_ID_MUST_BE_NULL)
-          }
-          return true
-        }
-      }
-    },
-    hashtags: {
-      isArray: true,
-      custom: {
-        options: (value) => {
-          if (value.some((item: any) => typeof item !== 'string')) {
-            throw new Error(TWEETS_MESSAGES.HASHTAGS_MUST_BE_AN_ARRAY_OF_STRING)
-          }
-          return true
-        }
-      }
-    },
-    mentions: {
-      isArray: true,
-      custom: {
-        options: (value) => {
-          if (value.some((item: any) => !ObjectId.isValid(item))) {
-            throw new Error(TWEETS_MESSAGES.MENTIONS_MUST_BE_AN_ARRAY_OF_USER_ID)
-          }
-          return true
-        }
-      }
-    },
-    medias: {
-      isArray: true,
-      custom: {
-        options: (value) => {
-          if (value.some((item: any) => typeof item.url !== 'string' || !mediaTypes.includes(item.type))) {
-            throw new Error(TWEETS_MESSAGES.MEDIAS_MUST_BE_AN_ARRAY_OF_MEDIA_OBJECT)
-          }
-          return true
-        }
-      }
-    }
-  })
+    ['body']
+  )
 )
 
 export const tweetIdValidator = validate(
@@ -277,35 +280,41 @@ export const audienceValidator = wrapRequestHandler(async (req: Request, res: Re
 })
 
 export const getTweetChildrenValidator = validate(
-  checkSchema({
-    tweet_type: {
-      isIn: {
-        options: [tweetTypes],
-        errorMessage: TWEETS_MESSAGES.INVALID_TYPE
-      }
-    }
-  })
-)
-
-export const paginationValidator = validate(
-  checkSchema({
-    limit: {
-      isNumeric: true,
-      custom: {
-        options: (value) => {
-          if (value < 1 || value > 100) throw new Error('Only allow 1 <= limit <= 100')
-          return true
+  checkSchema(
+    {
+      tweet_type: {
+        isIn: {
+          options: [tweetTypes],
+          errorMessage: TWEETS_MESSAGES.INVALID_TYPE
         }
       }
     },
-    page: {
-      isNumeric: true,
-      custom: {
-        options: (value) => {
-          if (value < 1) throw new Error('Only allow page >= 1')
-          return true
+    ['query']
+  )
+)
+
+export const paginationValidator = validate(
+  checkSchema(
+    {
+      limit: {
+        isNumeric: true,
+        custom: {
+          options: (value) => {
+            if (value < 1 || value > 100) throw new Error('Only allow 1 <= limit <= 100')
+            return true
+          }
+        }
+      },
+      page: {
+        isNumeric: true,
+        custom: {
+          options: (value) => {
+            if (value < 1) throw new Error('Only allow page >= 1')
+            return true
+          }
         }
       }
-    }
-  })
+    },
+    ['query']
+  )
 )
