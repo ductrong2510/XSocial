@@ -137,7 +137,8 @@ export const updateMeController = async (req: Request, res: Response, next: Next
 
 export const getUserProfileController = async (req: Request, res: Response, next: NextFunction) => {
   const { username } = req.params
-  const result = await usersService.getUserProfile(username)
+  const user_id = req.user?._id
+  const result = await usersService.getUserProfile(username, user_id)
   if (!result) {
     throw new ErrorWithStatus({
       message: USERS_MESSAGES.USER_NOT_FOUND,

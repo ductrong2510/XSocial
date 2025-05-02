@@ -1,0 +1,30 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-primary-blue: #1da1f2;
+  --color-dark-1: #17202a;
+  --color-dark-2: #1c2733;
+  --color-dark-3: #283340;
+  --color-dark-4: #3a444c;
+  --color-dark-6: #8899a6;
+  --color-red: #f91880;
+  --color-green: #00ba7c;
+  --breakpoint-xl: 78rem;
+  --breakpoint-lg: 62rem;
+  --breakpoint-xs: 30rem;
+}
+
+@layer base {
+  :root {
+    --container-padding-x: theme(spacing.4, 1rem);
+    --screen-xl: 78rem;
+  }
+
+  .container {
+    width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    padding-left: var(--container-padding-x);
+    padding-right: var(--container-padding-x);
+  }
+}

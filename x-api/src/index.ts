@@ -10,10 +10,41 @@ import tweetsRouter from './routes/tweets.routes'
 import bookmarksRouter from './routes/bookmarks.routes'
 import likesRouter from './routes/likes.routes'
 import searchRouter from './routes/search.routes'
+import { createServer } from 'http'
+import { Server } from 'socket.io'
+import cors from 'cors'
 
 config()
 const PORT = process.env.PORT || 6603
 const app = express()
+const expressCorsOptions = {
+  origin: 'http://localhost:5173',
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS'],
+  credentials: true
+}
+app.use(cors(expressCorsOptions))
+const httpServer = createServer(app)
+const io = new Server(httpServer, {
+  /* options */
+})
+
+const onlineUsers = new Map()
+io.on('connection', (socket) => {
+  console.log('user connected:', socket.id)
+  const user_id = socket.handshake.auth._id
+  onlineUsers.set([user_id], { socket_id: socket.id })
+
+  socket.on('send message', (data) => {
+    const { receiver_user_id, content } = data
+    const recipientSocketId = onlineUsers.get(receiver_user_id)
+    if (recipientSocketId) {
+      socket.to(recipientSocketId).emit('new private message', {
+        from: user_id,
+        content: content
+      })
+    }
+  })
+})
 
 initFolder()
 
@@ -34,6 +65,7 @@ app.use('/bookmarks', bookmarksRouter)
 app.use('/likes', likesRouter)
 app.use('/search', searchRouter)
 app.use(defaultErrorHandler)
-app.listen(PORT, () => {
+
+httpServer.listen(PORT, () => {
   console.log(`Server is running on port ${PORT}`)
 })

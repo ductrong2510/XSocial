@@ -22,6 +22,7 @@ import {
   changePasswordValidator,
   emailVerifyTokenValidator,
   forgotPasswordValidator,
+  isUserLoggedInValidator,
   loginValidator,
   refreshTokenValidator,
   registerValidator,
@@ -82,7 +83,11 @@ usersRouter.patch(
   wrapRequestHandler(updateMeController)
 )
 
-usersRouter.get('/:username', wrapRequestHandler(getUserProfileController))
+usersRouter.get(
+  '/:username',
+  isUserLoggedInValidator(accessTokenValidator),
+  wrapRequestHandler(getUserProfileController)
+)
 
 usersRouter.post('/:user_id', accessTokenValidator, verifiedUserValidator, wrapRequestHandler(followUserController))
 

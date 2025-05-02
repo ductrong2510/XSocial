@@ -256,7 +256,6 @@ class UsersService {
       {
         projection: {
           password: 0,
-          email_verify_token: 0,
           forgot_password_token: 0
         }
       }
@@ -285,7 +284,7 @@ class UsersService {
     )
     return result
   }
-  async getUserProfile(username: string) {
+  async getUserProfile(username: string, user_id?: ObjectId) {
     const result = await databaseService.users.findOne(
       {
         username
@@ -300,7 +299,16 @@ class UsersService {
         }
       }
     )
-    return result
+    if (!result) return null
+    let isFollowed = false
+    if (user_id) {
+      const followed = await databaseService.followers.countDocuments({
+        user_id,
+        followed_user_id: result._id
+      })
+      isFollowed = Boolean(followed)
+    }
+    return { ...result, isFollowed }
   }
   async followUser(user_id: string, followed_user_id: string) {
     await databaseService.followers.insertOne(
