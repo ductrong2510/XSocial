@@ -7,8 +7,10 @@ import {
   setProfileToLS,
   setRefreshTokenToLS
 } from './auth'
-import { URL_LOGIN, URL_LOGOUT, URL_REGISTER } from '~/apis/auth.api'
-import { URL_GETME } from '~/apis/user.api'
+import { URL_LOGIN, URL_LOGOUT, URL_REFRESH_TOKEN, URL_REGISTER } from '@/apis/auth.api'
+import { URL_GETME } from '@/apis/user.api'
+import { isExpiredAccessToken } from './utils'
+import { toast } from 'react-toastify'
 
 class Http {
   constructor() {
@@ -59,9 +61,52 @@ class Http {
         return response
       },
       (error) => {
+        if (!error.response) {
+          toast.error('Network error or server is unreachable.')
+          return Promise.reject(error)
+        }
+        const config = error.config || {}
+        const { url } = config
+        if (isExpiredAccessToken(error) && url !== URL_REFRESH_TOKEN) {
+          this.refreshTokenRequest = this.refreshTokenRequest
+            ? this.refreshTokenRequest
+            : this.handleRefreshToken().finally(() => {
+                this.refreshTokenRequest = null
+              })
+          return this.refreshTokenRequest.then((access_token) => {
+            if (config.headers) config.headers.Authorization = `Bearer ${access_token}`
+            return this.instance(config)
+          })
+        }
+        if (error.response?.status !== 422) {
+          const data = error.response?.data
+          const message = data.message || error.message
+          toast.error(message)
+        }
         return Promise.reject(error)
       }
     )
+  }
+
+  handleRefreshToken = () => {
+    return this.instance
+      .post(URL_REFRESH_TOKEN, {
+        refresh_token: this.refreshToken
+      })
+      .then((res) => {
+        const { access_token, refresh_token } = res.data.result
+        this.accessToken = access_token
+        this.refreshToken = refresh_token
+        setRefreshTokenToLS(refresh_token)
+        setAccessTokenToLS(access_token)
+        return access_token
+      })
+      .catch((err) => {
+        clearLS()
+        this.accessToken = ''
+        this.refreshToken = ''
+        throw err
+      })
   }
 }
 

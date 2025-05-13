@@ -32,3 +32,12 @@ export const authSchema = yup.object({
   password: passwordSchema(),
   confirm_password: confirmPasswordSchema('password')
 })
+
+export const updateProfileSchema = yup.object({
+  name: yup.string(),
+  date_of_birth: yup.date().max(new Date(), 'Không được chọn ngày trong tương lai'),
+  bio: yup.string().max(200, 'Độ dài tối đa là 200 ký tự'),
+  location: yup.string().trim().max(200, 'Độ dài tối đa là 200 ký tự'),
+  website: yup.string().trim().max(200, 'Độ dài tối đa là 200 ký tự'),
+  username: yup.string().trim()
+})

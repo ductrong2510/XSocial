@@ -13,8 +13,11 @@ import searchRouter from './routes/search.routes'
 import { createServer } from 'http'
 import { Server } from 'socket.io'
 import cors from 'cors'
+import '~/utils/s3'
+import hashtagsRouter from '~/routes/hashtags.routes'
 
 config()
+
 const PORT = process.env.PORT || 6603
 const app = express()
 const expressCorsOptions = {
@@ -54,6 +57,7 @@ databaseService.connect().then(() => {
   databaseService.indexRefreshTokens()
   databaseService.indexFollowers()
   databaseService.indexTweets()
+  databaseService.indexHashtags()
 })
 
 app.use('/users', usersRouter)
@@ -64,6 +68,7 @@ app.use('/tweets', tweetsRouter)
 app.use('/bookmarks', bookmarksRouter)
 app.use('/likes', likesRouter)
 app.use('/search', searchRouter)
+app.use('/hashtags', hashtagsRouter)
 app.use(defaultErrorHandler)
 
 httpServer.listen(PORT, () => {

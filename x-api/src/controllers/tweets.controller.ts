@@ -3,7 +3,13 @@ import { ParamsDictionary } from 'express-serve-static-core'
 import { ObjectId } from 'mongodb'
 import { TweetType } from '~/constants/enums'
 import { TWEETS_MESSAGES } from '~/constants/messages'
-import { CreateTweetReqBody, Pagination, TweetChildrenQuery, TweetParam } from '~/models/requests/Tweets.requests'
+import {
+  CreateTweetReqBody,
+  Pagination,
+  TweetChildrenQuery,
+  TweetParam,
+  UserTweetQuery
+} from '~/models/requests/Tweets.requests'
 import { TokenPayload } from '~/models/requests/Users.requests'
 import Tweet from '~/models/schemas/Tweet.schema'
 import tweetsService from '~/services/tweets.services'
@@ -73,6 +79,28 @@ export const getNewFeedsController = async (
     pagination: {
       page: result.page,
       limit: result.limit,
+      total_page: Math.ceil(result.total / limit)
+    }
+  })
+}
+
+export const getUserTweetController = async (
+  req: Request<ParamsDictionary, any, any, UserTweetQuery>,
+  res: Response,
+  next: NextFunction
+) => {
+  const page = Number(req.query.page)
+  const limit = Number(req.query.limit)
+  const type = req.query.type
+  const author_id = req.params.user_id
+  const user_id = req.decoded_authorization?.user_id
+  const result = await tweetsService.getUserTweet({ author_id, user_id, page, limit, type })
+  res.json({
+    message: "Get user's tweets successfully",
+    tweets: result.tweets,
+    pagination: {
+      page,
+      limit,
       total_page: Math.ceil(result.total / limit)
     }
   })

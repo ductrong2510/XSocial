@@ -61,7 +61,7 @@ usersRouter.post(
   wrapRequestHandler(verifyForgotPasswordController)
 )
 
-usersRouter.post('/reset-password', resetPasswordValidator, wrapRequestHandler(resetPasswordController))
+usersRouter.post('/reset-password', verifyForgotPasswordValidator, wrapRequestHandler(resetPasswordController))
 
 usersRouter.get('/me', accessTokenValidator, wrapRequestHandler(getMeController))
 

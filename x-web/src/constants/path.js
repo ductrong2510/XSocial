@@ -3,9 +3,14 @@ const path = {
   register: '/register',
   login: '/login',
   explore: '/explore',
-  profile: '/profile',
   message: '/message',
-  bookmarks: '/bookmarks'
+  bookmarks: '/bookmarks',
+  posts: '/posts',
+  forgotPassword: '/forgot-password',
+  verifyResetToken: '/verify-reset-token',
+  resetPassword: '/reset-password',
+  verifyEmail: '/verify-email',
+  userProfile: ':username'
 }
 
 export default path

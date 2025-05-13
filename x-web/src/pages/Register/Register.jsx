@@ -4,12 +4,12 @@ import { useContext } from 'react'
 import { useForm } from 'react-hook-form'
 import { MdAccountCircle, MdEmail, MdPassword } from 'react-icons/md'
 import { Link } from 'react-router-dom'
-import authApi from '~/apis/auth.api'
-import XSvg from '~/components/Svgs/XSvg'
-import path from '~/constants/path'
-import { AppContext } from '~/contexts/app.context'
-import { getProfileFromLS } from '~/utils/auth'
-import { authSchema } from '~/utils/rules'
+import authApi from '@/apis/auth.api'
+import XSvg from '@/components/Svgs/XSvg'
+import path from '@/constants/path'
+import { AppContext } from '@/contexts/app.context'
+import { getProfileFromLS } from '@/utils/auth'
+import { authSchema } from '@/utils/rules'
 
 export default function Register() {
   const { setIsAuthenticated, setProfile } = useContext(AppContext)
@@ -100,8 +100,8 @@ export default function Register() {
               <p className='mt-1 text-red-500 min-h-[1.25rem] text-sm'>{errors.confirm_password?.message}</p>
             </div>
 
-            <button className='w-full p-2 border border-primary rounded-full text-primary cursor-pointer hover:opacity-90'>
-              Đăng nhập
+            <button className='w-full p-2 border border-primary-blue rounded-full text-primary-blue cursor-pointer hover:opacity-90'>
+              Đăng ký
             </button>
           </form>
           <div className='flex gap-2 mt-4'>

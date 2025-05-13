@@ -1,6 +1,6 @@
 import { Router } from 'express'
-import { bookmarkController, unbookmarkController } from '~/controllers/bookmarks.controller'
-import { tweetIdValidator } from '~/middlewares/tweets.middlewares'
+import { bookmarkController, getBookmarksController, unbookmarkController } from '~/controllers/bookmarks.controller'
+import { paginationValidator, tweetIdValidator } from '~/middlewares/tweets.middlewares'
 import { accessTokenValidator, verifiedUserValidator } from '~/middlewares/users.middlewares'
 import { wrapRequestHandler } from '~/utils/handlers'
 
@@ -20,6 +20,14 @@ bookmarksRouter.delete(
   verifiedUserValidator,
   tweetIdValidator,
   wrapRequestHandler(unbookmarkController)
+)
+
+bookmarksRouter.get(
+  '/',
+  paginationValidator,
+  accessTokenValidator,
+  verifiedUserValidator,
+  wrapRequestHandler(getBookmarksController)
 )
 
 export default bookmarksRouter

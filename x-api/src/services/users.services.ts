@@ -9,6 +9,7 @@ import RefreshToken from '~/models/schemas/RefreshTokens.schema'
 import { ObjectId } from 'mongodb'
 import ms from 'ms'
 import Follower from '~/models/schemas/Follower.schema'
+import { sendForgotPasswordEmail, sendVerifyRegisterEmail } from '~/utils/email'
 
 class UsersService {
   private async signAccessToken({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
@@ -92,6 +93,7 @@ class UsersService {
         }
       }
     )
+    return email_verify_token
   }
   async signForgotPasswordToken({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
     return signToken({
@@ -124,7 +126,7 @@ class UsersService {
         username: `user${user_id}`
       })
     )
-    const [token] = await Promise.all([
+    const [token, email_verify_token] = await Promise.all([
       this.signAccessAndRefreshToken({ user_id, verify: UserVerifyStatus.Unverified }),
       this.signEmailVerifyToken({ user_id, verify: UserVerifyStatus.Unverified })
     ])
@@ -138,6 +140,12 @@ class UsersService {
         exp
       })
     )
+    try {
+      await sendVerifyRegisterEmail(payload.email, email_verify_token)
+      console.log('Gui VerifyRegisterEmail thanh cong!')
+    } catch (error) {
+      console.log('Chua gui duoc email')
+    }
     return {
       access_token,
       refresh_token
@@ -214,7 +222,7 @@ class UsersService {
       refresh_token
     }
   }
-  async forgortPassword({ user_id, verify }: { user_id: string; verify: UserVerifyStatus }) {
+  async forgortPassword({ user_id, verify, email }: { user_id: string; verify: UserVerifyStatus; email: string }) {
     const forgot_password_token = await this.signForgotPasswordToken({ user_id, verify })
     await databaseService.users.updateOne(
       { _id: new ObjectId(user_id) },
@@ -227,6 +235,12 @@ class UsersService {
         }
       }
     )
+    try {
+      await sendForgotPasswordEmail(email, forgot_password_token)
+      console.log('Gui ForgotPasswordEmail thanh cong!')
+    } catch (error) {
+      console.log('Chua gui duoc email')
+    }
     return {
       message: USERS_MESSAGES.CHECK_EMAIL_TO_RESET_PASSWORD
     }
@@ -260,7 +274,19 @@ class UsersService {
         }
       }
     )
-    return result
+    const [following, followed] = await Promise.all([
+      databaseService.followers.countDocuments({
+        user_id: new ObjectId(user_id)
+      }),
+      databaseService.followers.countDocuments({
+        followed_user_id: new ObjectId(user_id)
+      })
+    ])
+    return {
+      ...result,
+      following,
+      followed
+    }
   }
   async updateMe(user_id: string, payload: UpdateMeReqBody) {
     const result = await databaseService.users.findOneAndUpdate(
@@ -300,6 +326,14 @@ class UsersService {
       }
     )
     if (!result) return null
+    const [following, followed] = await Promise.all([
+      databaseService.followers.countDocuments({
+        user_id: new ObjectId(result._id)
+      }),
+      databaseService.followers.countDocuments({
+        followed_user_id: new ObjectId(result._id)
+      })
+    ])
     let isFollowed = false
     if (user_id) {
       const followed = await databaseService.followers.countDocuments({
@@ -308,7 +342,7 @@ class UsersService {
       })
       isFollowed = Boolean(followed)
     }
-    return { ...result, isFollowed }
+    return { ...result, following, followed, isFollowed }
   }
   async followUser(user_id: string, followed_user_id: string) {
     await databaseService.followers.insertOne(

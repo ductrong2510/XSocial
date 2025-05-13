@@ -95,7 +95,7 @@ export const resendVerifyEmailController = async (req: Request, res: Response, n
 export const forgotPasswordController = async (req: Request, res: Response, next: NextFunction) => {
   const { _id, verify } = req.user as User
   const user_id = (_id as ObjectId).toString()
-  const result = await usersService.forgortPassword({ user_id, verify })
+  const result = await usersService.forgortPassword({ user_id, verify, email: req.body.email })
   res.json(result)
 }
 

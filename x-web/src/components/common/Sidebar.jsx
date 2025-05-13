@@ -1,9 +1,25 @@
 import { Link, NavLink } from 'react-router-dom'
 import XSvg from '../Svgs/XSvg'
-import path from '~/constants/path'
+import path from '@/constants/path'
 import { BiLogOut } from 'react-icons/bi'
+import { useMutation } from '@tanstack/react-query'
+import { clearLS, getRefreshTokenFromLS } from '@/utils/auth'
+import authApi from '@/apis/auth.api'
+import { useContext } from 'react'
+import { AppContext } from '@/contexts/app.context'
 
 export default function Sidebar() {
+  const { profile, reset } = useContext(AppContext)
+  const refresh_token = getRefreshTokenFromLS()
+  const logoutMutation = useMutation({
+    mutationFn: () => authApi.logout({ refresh_token })
+  })
+
+  const handleLogout = () => {
+    logoutMutation.mutate()
+    clearLS()
+    reset()
+  }
   return (
     <div className='sticky flex flex-col justify-between top-0 left-0 h-screen w-68 px-2.5 overflow-y-auto'>
       <div className='flex flex-col'>
@@ -13,7 +29,7 @@ export default function Sidebar() {
         <NavLink
           to={path.home}
           className={({ isActive }) =>
-            `relative flex gap-5 items-center px-2.5 py-3.5 ${isActive ? 'text-primary-blue' : 'text-white'}`
+            `relative min-h-14 flex gap-5 items-center px-2.5 py-3.5 ${isActive ? 'text-primary-blue' : 'text-white'}`
           }
           end
         >
@@ -33,7 +49,7 @@ export default function Sidebar() {
         <NavLink
           to={path.explore}
           className={({ isActive }) =>
-            `relative flex gap-5 items-center px-2.5 py-3.5 ${isActive ? 'text-primary-blue' : 'text-white'}`
+            `relative min-h-14 flex gap-5 items-center px-2.5 py-3.5 ${isActive ? 'text-primary-blue' : 'text-white'}`
           }
         >
           <svg
@@ -52,7 +68,7 @@ export default function Sidebar() {
         <NavLink
           to={path.message}
           className={({ isActive }) =>
-            `relative flex gap-5 items-center px-2.5 py-3.5 ${isActive ? 'text-primary-blue' : 'text-white'}`
+            `relative min-h-14 flex gap-5 items-center px-2.5 py-3.5 ${isActive ? 'text-primary-blue' : 'text-white'}`
           }
         >
           <svg
@@ -72,7 +88,7 @@ export default function Sidebar() {
         <NavLink
           to={path.bookmarks}
           className={({ isActive }) =>
-            `relative flex gap-5 items-center px-2.5 py-3.5 ${isActive ? 'text-primary-blue' : 'text-white'}`
+            `relative min-h-14 flex gap-5 items-center px-2.5 py-3.5 ${isActive ? 'text-primary-blue' : 'text-white'}`
           }
         >
           <svg
@@ -90,9 +106,9 @@ export default function Sidebar() {
           <span className='ml-12 text-xl font-bold'>Dấu trang</span>
         </NavLink>
         <NavLink
-          to={path.profile}
+          to={`/${profile.username}`}
           className={({ isActive }) =>
-            `relative flex gap-5 items-center px-2.5 py-3.5 ${isActive ? 'text-primary-blue' : 'text-white'}`
+            `relative min-h-14 flex gap-5 items-center px-2.5 py-3.5 ${isActive ? 'text-primary-blue' : 'text-white'}`
           }
         >
           <svg
@@ -112,15 +128,13 @@ export default function Sidebar() {
       </div>
       <div className='pt-2.5 pb-5 flex items-center'>
         <div className='size-10 rounded-full overflow-hidden flex-shrink-0'>
-          <img src='/avatar-placeholder.png' alt='' className='w-full h-full object-cover' />
+          <img src={profile.avatar || '/avatar-placeholder.png'} alt='' className='w-full h-full object-cover' />
         </div>
         <Link to={''} className='ml-2.5 overflow-hidden'>
-          <h3 className='text-[16px] text-white font-bold line-clamp-2 text-ellipsis'>Davide Biscuso</h3>
-          <span className='text-[16px] text-dark-6 line-clamp-1 text-ellipsis'>
-            @{'biscuttuwertwertwrtwretwertwertwert'}
-          </span>
+          <h3 className='text-[16px] text-white font-bold line-clamp-2 text-ellipsis'>{profile.name}</h3>
+          <span className='text-[16px] text-dark-6 line-clamp-1 text-ellipsis'>@{profile.username}</span>
         </Link>
-        <button className='ml-auto cursor-pointer'>
+        <button className='ml-auto cursor-pointer' onClick={handleLogout}>
           <BiLogOut className='text-white size-7' />
         </button>
       </div>

@@ -1,15 +1,15 @@
 import { useForm } from 'react-hook-form'
 import { yupResolver } from '@hookform/resolvers/yup'
-import { authSchema } from '~/utils/rules'
-import path from '~/constants/path'
+import { authSchema } from '@/utils/rules'
+import path from '@/constants/path'
 import { Link } from 'react-router-dom'
-import XSvg from '~/components/Svgs/XSvg'
+import XSvg from '@/components/Svgs/XSvg'
 import { MdEmail, MdPassword } from 'react-icons/md'
 import { useMutation } from '@tanstack/react-query'
-import authApi from '~/apis/auth.api'
+import authApi from '@/apis/auth.api'
 import { useContext } from 'react'
-import { AppContext } from '~/contexts/app.context'
-import { getProfileFromLS } from '~/utils/auth'
+import { AppContext } from '@/contexts/app.context'
+import { getProfileFromLS } from '@/utils/auth'
 
 export default function Login() {
   const { setIsAuthenticated, setProfile } = useContext(AppContext)
@@ -71,7 +71,7 @@ export default function Login() {
               <p className='mt-1 text-red-500 min-h-[1.25rem] text-sm'>{errors.password?.message}</p>
             </div>
 
-            <button className='w-full p-2 border border-primary rounded-full text-primary cursor-pointer hover:opacity-90'>
+            <button className='w-full p-2 border border-primary-blue rounded-full text-primary-blue cursor-pointer hover:opacity-90'>
               Đăng nhập
             </button>
           </form>
@@ -79,6 +79,12 @@ export default function Login() {
             <p className='text-white text-lg'>Bạn mới biết đến XSocial?</p>
             <Link to={path.register} className='text-white text-lg text-center underline'>
               Đăng ký
+            </Link>
+          </div>
+          <div className='mt-3'>
+            <div className='text-white text-center'>hoặc</div>
+            <Link to={path.forgotPassword} className='mt-2 text-center text-white underline underline-offset-2'>
+              Quên mật khẩu
             </Link>
           </div>
         </div>

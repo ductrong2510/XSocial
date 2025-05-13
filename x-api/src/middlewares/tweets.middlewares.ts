@@ -283,6 +283,7 @@ export const getTweetChildrenValidator = validate(
   checkSchema(
     {
       tweet_type: {
+        isNumeric: true,
         isIn: {
           options: [tweetTypes],
           errorMessage: TWEETS_MESSAGES.INVALID_TYPE
@@ -299,7 +300,7 @@ export const paginationValidator = validate(
       limit: {
         isNumeric: true,
         custom: {
-          options: (value) => {
+          options: (value, { req }) => {
             if (value < 1 || value > 100) throw new Error('Only allow 1 <= limit <= 100')
             return true
           }

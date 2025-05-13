@@ -1,5 +1,5 @@
-import RightPannel from '~/components/common/RightPannel'
-import Sidebar from '~/components/common/Sidebar'
+import RightPannel from '@/components/common/RightPannel'
+import Sidebar from '@/components/common/Sidebar'
 
 export default function MainLayout({ children }) {
   return (

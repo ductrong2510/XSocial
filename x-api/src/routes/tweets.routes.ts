@@ -3,7 +3,8 @@ import {
   createTweetController,
   getNewFeedsController,
   getTweetChildrenController,
-  getTweetController
+  getTweetController,
+  getUserTweetController
 } from '~/controllers/tweets.controller'
 import {
   audienceValidator,
@@ -39,5 +40,12 @@ tweetsRouter.get(
 )
 
 tweetsRouter.get('/', paginationValidator, accessTokenValidator, wrapRequestHandler(getNewFeedsController))
+
+tweetsRouter.get(
+  '/users/:user_id',
+  paginationValidator,
+  isUserLoggedInValidator(accessTokenValidator),
+  wrapRequestHandler(getUserTweetController)
+)
 
 export default tweetsRouter

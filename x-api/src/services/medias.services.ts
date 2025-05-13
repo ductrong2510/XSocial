@@ -5,7 +5,10 @@ import { UPLOAD_IMAGES_DIR, UPLOAD_VIDEOS_DIR } from '~/constants/dir'
 import path from 'path'
 import { getExtensionFromFileName, getNameFromFileName } from '~/utils/common'
 import fs from 'fs'
+import fsPromise from 'fs/promises'
 import { MediaType } from '~/constants/enums'
+import { uploadFileToS3 } from '~/utils/s3'
+import mime from 'mime-types'
 
 class MediaService {
   async uploadImage(req: Request) {
@@ -15,9 +18,15 @@ class MediaService {
         const newName = getNameFromFileName(file.newFilename) + '.jpg'
         const newPath = path.resolve(UPLOAD_IMAGES_DIR, newName)
         await sharp(file.filepath).jpeg().toFile(newPath)
-        fs.unlinkSync(file.filepath)
+        console.log(newPath)
+        const s3Result = await uploadFileToS3({
+          filename: newName,
+          filepath: newPath,
+          contentType: mime.lookup(newPath) as string
+        })
+        await Promise.all([fsPromise.unlink(file.filepath), fsPromise.unlink(newPath)])
         return {
-          url: `http://localhost:${process.env.PORT}/static/image/${newName}`,
+          url: s3Result.Location,
           type: MediaType.Image
         }
       })

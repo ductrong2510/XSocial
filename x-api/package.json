@@ -23,6 +23,7 @@
     "@types/formidable": "^3.4.5",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/lodash": "^4.17.16",
+    "@types/mime-types": "^2.1.4",
     "@types/ms": "^2.1.0",
     "@types/node": "^22.13.11",
     "eslint": "^9.23.0",
@@ -38,6 +39,9 @@
     "typescript-eslint": "^8.27.0"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.802.0",
+    "@aws-sdk/client-ses": "^3.799.0",
+    "@aws-sdk/lib-storage": "^3.802.0",
     "@faker-js/faker": "^9.7.0",
     "@types/cors": "^2.8.17",
     "cors": "^2.8.5",
@@ -47,6 +51,7 @@
     "formidable": "^3.5.2",
     "jsonwebtoken": "^9.0.2",
     "lodash": "^4.17.21",
+    "mime-types": "^3.0.1",
     "mongodb": "^6.15.0",
     "sharp": "^0.33.5",
     "socket.io": "^4.8.1"

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { createContext } from 'react'
-import { getProfileFromLS } from '~/utils/auth'
+import { getProfileFromLS } from '@/utils/auth'
 
 const intitialContext = {
   isAuthenticated: Boolean(getProfileFromLS()),
   setIsAuthenticated: () => null,
   profile: getProfileFromLS(),
-  setProfile: () => null
+  setProfile: () => null,
+  reset: () => null
 }
 
 export const AppContext = createContext(intitialContext)

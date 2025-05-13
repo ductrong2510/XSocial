@@ -23,3 +23,7 @@ export interface Pagination extends Query {
 export interface TweetChildrenQuery extends Pagination {
   tweet_type: string
 }
+
+export interface UserTweetQuery extends Pagination {
+  type: string
+}

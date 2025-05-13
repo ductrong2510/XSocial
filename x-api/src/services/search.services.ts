@@ -279,7 +279,9 @@ class SearchServices {
         .aggregate([
           {
             $match: {
-              name: content
+              $text: {
+                $search: content
+              }
             }
           },
           {
